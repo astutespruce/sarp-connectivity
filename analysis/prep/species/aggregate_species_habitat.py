@@ -5,7 +5,6 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import shapely
-from pyogrio import write_dataframe
 
 from analysis.constants import CRS
 from analysis.lib.io import read_arrow_tables

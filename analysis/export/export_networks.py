@@ -13,18 +13,16 @@ out_dir.mkdir(exist_ok=True, parents=True)
 
 
 # full network scenarios are: "dams", "combined_barriers", "largefish_barriers", "smallfish_barriers", "road_crossings"
-scenario = "dams"
+scenario = "combined_barriers"
 
 mainstem = False
-ext = "fgb"
-driver = "FlatGeobuf"
-# ext = "gdb"
-# driver = "OpenFileGDB"
+# ext = "fgb"
+# driver = "FlatGeobuf"
+ext = "gdb"
+driver = "OpenFileGDB"
 
 
-# Doesn't appear to work in QGIS
-# layer_options = {"TARGET_ARCGIS_VERSION": "ARCGIS_PRO_3_2_OR_LATER"} if driver == "OpenFileGDB" else None
-layer_options = None
+layer_options = {"TARGET_ARCGIS_VERSION": "ARCGIS_PRO_3_2_OR_LATER"} if driver == "OpenFileGDB" else None
 
 scenario_suffix = "_mainstem" if mainstem else ""
 
@@ -37,18 +35,19 @@ export_hucs = {
     # "04",
     #     "05",
     #     "06",
-    #     "07",
-    #     "08",
+    "07",
+    "08",
     #     # "09",
-    # "10",
-    #     "11",
-    #     "12",
-    #     "13",
-    #     # "14",
-    #     # "15",
-    #     # "16",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
     "17",
-    #     # "18",
+    "18",
+    "19",
     #     "21",
 }
 
@@ -297,3 +296,100 @@ for group in groups_df.groupby("group").HUC2.apply(set).values:
             driver=driver,
             layer_options=layer_options,
         )
+
+
+################################################################################
+### Field descriptions
+################################################################################
+
+
+# ### Dissolved networks: region<region>_combined_barriers_networks.gdb
+# networkID: network unique ID; it may be present in multiple NHD regions; joins to upNetID in dams to get functional upstream, or downNetID to get the functional network below that barrier
+# NHDPlusID: identifier from NHD High Resolution
+# FCode: NHD High Resolution FCode
+# FType: NHD High Resolution FType
+# TotDASqKm: NHD High Resolution Total Drainage Area (km2)
+# intermittent: true (1) if identified by NHD has intermittent or ephemeral
+# altered: true (1) if identified by NHD or NWI as an altered type
+# waterbody: true (1) if within a waterbody
+# sizeclass: TNC size class assigned based on drainage area (see classes at https://tool.aquaticbarriers.org/methods/complexity/)
+# StreamOrder: NHD modified Strahler stream order
+# natfldkm2: total area of natural landcover types in the floodplain in km2
+# fldkm2: area of the natural floodplain in km2
+# natfldpln: percent of the floodplain in natural landcover
+# flows_to_ocean: true (1) if the network ultimately flows to the ocean, including via downstream networks.  NOTE: this is incomplete for networks that flow into Canada!
+# flows_to_great_lakes: true (1) if network ultimately flows into the great lakes
+# has_downstream_invasive_barrier: true (1) if there is a barrier in the downstream network(s) that is identified as an invasive barrier
+# km: length of the segment in kilometers
+# miles: length of the segment in miles
+
+
+# ### Network segments: region<region>_combined_barriers_network_segments.gdb
+# networkID: network unique ID; it may be present in multiple NHD regions; joins to upNetID in dams to get functional upstream, or downNetID to get the functional network below that barrier
+# fn_total_miles: functional network total miles
+# fn_perennial_miles: functional network perennial miles according to NHD
+# fn_intermittent_miles: functional network intermittent miles according to NHD
+# fn_altered_miles: functional network altered miles according to NHD and NWI
+# fn_unaltered_miles: functional network unaltered miles according to NHD and NWI
+# fn_perennial_unaltered_miles: functional network perennial unaltered miles according to NHD and NWI
+# fn_resilient_miles: functional network miles within watersheds identified by The Nature Conservancy with slightly above average or greater freshwater resilience (v0.44)
+# fn_free_miles: functional network free-flowing miles, which is total miles minus any that are within altered waterbodies and impoundments
+# fn_free_perennial_miles: functional network free-flowing perennial miles
+# fn_free_intermittent_miles: functional network free-flowing intermittent miles
+# fn_free_altered_miles: functional network free-flowing altered miles
+# fn_free_unaltered_miles: functional network free-flowing unaltered miles
+# fn_free_perennial_unaltered_miles: functional network free-flowing perennial unaltered miles
+# fn_free_resilient_miles: functional network free-flowing miles within watersheds identified by The Nature Conservancy with slightly above average or greater freshwater resilience (v0.44)
+# fn_pct_unaltered: percent of functional network that is unaltered
+# fn_pct_perennial_unaltered: percent of perennial miles in functional network that are unaltered
+# fn_pct_resilient: percent of functional network within watersheds identified by The Nature Conservancy with slightly above average or greater freshwater resilience (v0.44)
+# fn_natfldpln: percent of functional network floodplain that is within natural landcover classes
+# fn_sizeclasses: number of unique size classes present in functional network
+# barrier: type of barrier at the root of the network; will be dam, waterfall, or blank if no barrier associated with root of the network
+# upstream_barrier_id: nearest upstream barrier ID (internal ID, not SARPID), if any
+# upstream_barrier: nearest upstream barrier type, if any
+# upstream_barrier_miles: distance to nearest upstream barrier, if any
+# downstream_barrier_id: downstream barrier ID (internal ID, not SARPID), if any
+# downstream_barrier: downstream barrier type, if any
+# downstream_barrier_miles: distance to downstream barrier, if any
+# has_downstream_invasive_barrier: true (1) if there is a barrier in the downstream network(s) that is identified as an invasive barrier
+# fn_has_ej_tract: true (1) if the upstream functional network overlaps with an environmental justice tract
+# fn_has_ej_tribal: true (1) if the upstream functional network overlaps with an environmental justice tribal area
+# um_total_miles: total upstream mainstem network miles
+# um_perennial_miles: total upstream network perennial miles
+# um_intermittent_miles: total upstream network intermittent miles
+# um_altered_miles: total upstream altered miles
+# um_unaltered_miles: total upstream unaltered miles
+# um_perennial_unaltered_miles: total upstream unaltered perennial miles
+# um_pct_unaltered: percent of upstream miles that are unaltered
+# um_has_algal_growth: true (1) if
+# um_has_cause_unknown_impaired_biota:
+# um_has_cause_unknown_fish_kills:
+# um_has_habitat_alterations:
+# um_has_oxygen_depletion:
+# um_has_temperature:
+# um_has_hydrologic_alteration:
+# um_sizeclasses:
+# dm_total_miles:
+# dm_free_miles:
+# dm_free_perennial_miles:
+# dm_free_intermittent_miles:
+# dm_free_altered_miles:
+# dm_free_unaltered_miles:
+# dm_has_algal_growth:
+# dm_has_cause_unknown_impaired_biota:
+# dm_has_cause_unknown_fish_kills:
+# dm_has_habitat_alterations:
+# dm_has_oxygen_depletion:
+# dm_has_temperature:
+# dm_has_hydrologic_alteration:
+# dl_total_miles:
+# dl_free_miles:
+# dl_free_perennial_miles:
+# dl_free_intermittent_miles:
+# dl_free_altered_miles:
+# dl_free_unaltered_miles:
+# dl_has_ej_tract:
+# dl_has_ej_tribal:
+# flows_to_ocean: true if the network ultimately flows to the ocean, including via downstream networks.  NOTE: this is incomplete for networks that flow into Canada!
+# flows_to_great_lakes: true if network ultimately flows into the great lakes

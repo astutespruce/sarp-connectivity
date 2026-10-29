@@ -4,7 +4,6 @@ from pathlib import Path
 from time import time
 
 import httpx
-import numpy as np
 import pandas as pd
 import shapely
 from dotenv import load_dotenv
@@ -40,8 +39,7 @@ SMALL_BARRIER_SURVEY_URLS = {
     "Southeast (pre 2019)": "https://services.arcgis.com/QVENGdaPbd4LUkLV/ArcGIS/rest/services/SARP_AOP_Road_Crossings_PriorTo2019/FeatureServer/0",
     "Southeast (coarse)": "https://services.arcgis.com/QVENGdaPbd4LUkLV/ArcGIS/rest/services/service_4b226787a3464f478602431383498138/FeatureServer/0",
     "Western (inland)": "https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/service_1da663f4b2ff45aeadbf5568829f40f6/FeatureServer/0",
-    # NOTE: combined protocols uses the private service token; these are not currently used because photos are also inaccessible
-    # "Combined protocols": "https://services9.arcgis.com/jLLC0IEfFUxV8nml/arcgis/rest/services/service_6980dce03c10452d85537f12479a1026/FeatureServer/0"
+    "Combined protocols": "https://services9.arcgis.com/jLLC0IEfFUxV8nml/arcgis/rest/services/service_6980dce03c10452d85537f12479a1026/FeatureServer/0",
 }
 
 # NOTE: this is joined on the service globalid to small barriers Source ID

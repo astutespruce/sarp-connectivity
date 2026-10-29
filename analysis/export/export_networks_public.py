@@ -11,15 +11,21 @@ src_dir = Path("data/networks")
 out_dir = Path("/tmp/sarp")
 out_dir.mkdir(exist_ok=True)
 
-scenario = "dams"  # "dams", "combined_barriers", "largefish_barriers", "smallfish_barriers", "artificial_barriers"
+scenario = "combined_barriers"  # "dams", "combined_barriers", "largefish_barriers", "smallfish_barriers", "artificial_barriers"
 suffix = ""
 ext = "gdb"
 driver = "OpenFileGDB"
+layer_options = {"TARGET_ARCGIS_VERSION": "ARCGIS_PRO_3_2_OR_LATER"} if driver == "OpenFileGDB" else None
+
+out_huc2s = ["07", "08", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19"]
+
 
 groups_df = pd.read_feather(src_dir / "connected_huc2s.feather")
 
 # to filter for groups that contain particular HUC2s:
-# groups_df = groups_df.loc[groups_df.group.isin(groups_df.loc[groups_df.HUC2.isin(["12", "13"])].group)]
+# groups_df = groups_df.loc[groups_df.group.isin(groups_df.loc[groups_df.HUC2.isin(out_huc2s)].group)]
+# to filter just for those HUC2s
+groups_df = groups_df.loc[groups_df.HUC2.isin(out_huc2s)]
 
 huc2_groups = groups_df.groupby("group").HUC2.unique().apply(sorted).to_dict().values()
 
@@ -130,12 +136,13 @@ for group in huc2_groups:
             flowlines[col] = flowlines[col].fillna(-1)
 
         # serialize raw segments
-        # print("Serializing undissolved networks...")
-        # write_dataframe(
-        #     flowlines.reset_index(),
-        #     out_dir / f"region{huc2}_{scenario}_segments.{ext}",
-        #     driver=driver,
-        # )
+        print("Serializing undissolved networks...")
+        write_dataframe(
+            flowlines.reset_index(),
+            out_dir / f"region{huc2}_{scenario}_segments.{ext}",
+            driver=driver,
+            layer_options=layer_options,
+        )
 
         # # aggregate to multilinestrings by combinations of networkID
         # print("Dissolving networks...")
@@ -151,4 +158,58 @@ for group in huc2_groups:
             networks,
             out_dir / f"region{huc2}_{scenario}_networks.{ext}",
             driver=driver,
+            layer_options=layer_options,
         )
+
+
+################################################################################
+### Field descriptions
+################################################################################
+
+
+# ### Network segments: region<region>_combined_barriers_segments.gdb
+# networkID: network unique ID; it may be present in multiple NHD regions; joins to upNetID in dams to get functional upstream, or downNetID to get the functional network below that barrier
+# NHDPlusID: identifier from NHD High Resolution
+# FCode: NHD High Resolution FCode
+# FType: NHD High Resolution FType
+# TotDASqKm: NHD High Resolution Total Drainage Area (km2)
+# intermittent: true (1) if identified by NHD has intermittent or ephemeral
+# altered: true (1) if identified by NHD or NWI as an altered type
+# waterbody: true (1) if within a waterbody
+# sizeclass: TNC size class assigned based on drainage area (see classes at https://tool.aquaticbarriers.org/methods/complexity/)
+# StreamOrder: NHD modified Strahler stream order
+# natfldkm2: total area of natural landcover types in the floodplain in km2
+# fldkm2: area of the natural floodplain in km2
+# natfldpln: percent of the floodplain in natural landcover
+# flows_to_ocean: true (1) if the network ultimately flows to the ocean, including via downstream networks.  NOTE: this is incomplete for networks that flow into Canada!
+# flows_to_great_lakes: true (1) if network ultimately flows into the great lakes
+# has_downstream_invasive_barrier: true (1) if there is a barrier in the downstream network(s) that is identified as an invasive barrier
+# km: length of the segment in kilometers
+# miles: length of the segment in miles
+
+
+# ### Dissolved networks: region<region>_combined_barriers_networks.gdb
+# networkID: network unique ID; it may be present in multiple NHD regions; joins to upNetID in dams to get functional upstream, or downNetID to get the functional network below that barrier
+# fn_total_miles: functional network total miles
+# fn_perennial_miles: functional network perennial miles according to NHD
+# fn_intermittent_miles: functional network intermittent miles according to NHD
+# fn_altered_miles: functional network altered miles according to NHD and NWI
+# fn_unaltered_miles: functional network unaltered miles according to NHD and NWI
+# fn_perennial_unaltered_miles: functional network perennial unaltered miles according to NHD and NWI
+# fn_resilient_miles: functional network miles within watersheds identified by The Nature Conservancy with slightly above average or greater freshwater resilience (v0.44)
+# fn_free_miles: functional network free-flowing miles, which is total miles minus any that are within altered waterbodies and impoundments
+# fn_free_perennial_miles: functional network free-flowing perennial miles
+# fn_free_intermittent_miles: functional network free-flowing intermittent miles
+# fn_free_altered_miles: functional network free-flowing altered miles
+# fn_free_unaltered_miles: functional network free-flowing unaltered miles
+# fn_free_perennial_unaltered_miles: functional network free-flowing perennial unaltered miles
+# fn_free_resilient_miles: functional network free-flowing miles within watersheds identified by The Nature Conservancy with slightly above average or greater freshwater resilience (v0.44)
+# fn_pct_unaltered: percent of functional network that is unaltered
+# fn_pct_perennial_unaltered: percent of perennial miles in functional network that are unaltered
+# fn_pct_resilient: percent of functional network within watersheds identified by The Nature Conservancy with slightly above average or greater freshwater resilience (v0.44)
+# fn_natfldpln: percent of functional network floodplain that is within natural landcover classes
+# fn_sizeclasses: number of unique size classes present in functional network
+# barrier: type of barrier at the root of the network; will be dam, waterfall, or blank if no barrier associated with root of the network
+# flows_to_ocean: true if the network ultimately flows to the ocean, including via downstream networks.  NOTE: this is incomplete for networks that flow into Canada!
+# flows_to_great_lakes: true if network ultimately flows into the Great Lakes
+# miles_to_outlet: miles downstream from the network to the ocean, Great Lakes, or downstream-most termination of the network

@@ -10,6 +10,7 @@ Beware: Some species have incorrect spellings!  Some have many variants of commo
 
 """
 
+import os
 from pathlib import Path
 from time import time
 
@@ -17,11 +18,21 @@ import geopandas as gp
 import numpy as np
 import pandas as pd
 import shapely
+from dotenv import load_dotenv
 from pyarrow.csv import ConvertOptions, read_csv
-from pyogrio import read_dataframe, write_dataframe
+from pyogrio import write_dataframe
 
 from analysis.constants import SARP_STATES
 from analysis.lib.util import append
+
+load_dotenv()
+
+seed = os.getenv("RANDOM_SEED", None)
+if seed is None:
+    raise RuntimeError("RANDOM_SEED must be defined in .env file")
+
+np.random.seed(int(seed))
+
 
 start = time()
 data_dir = Path("data")
@@ -147,9 +158,7 @@ trout_cols = [
     "yellowstone_cutthroat_trout_habitat",
 ]
 trout_habitat = gp.read_feather(
-    out_dir / "combined_species_habitat_flowlines.feather",
-    columns=["geometry", "NHDPlusID"] + trout_cols,
-    use_arrow=True,
+    out_dir / "combined_species_habitat_flowlines.feather", columns=["geometry", "NHDPlusID"] + trout_cols
 )
 trout_habitat = trout_habitat.loc[trout_habitat[trout_cols].any(axis=1)].reset_index(drop=True)
 
@@ -338,11 +347,22 @@ write_dataframe(
 ########################################################################################################################
 ### Extract counts for SECAS: exclude any entries that are historical
 ########################################################################################################################
-huc12_counts_secas = (
-    secas_huc12[[]].join(df.loc[~df.historical].groupby("HUC12")[status_cols].sum()).fillna(0).astype("uint8")
-)
-huc12_counts_secas = secas_huc12[["geometry"]].join(huc12_counts_secas).reset_index()
-write_dataframe(huc12_counts_secas, out_dir / "SECAS_spp_HUC12_count_no_historical.gdb", driver="OpenFileGDB")
+
+# assign random species ID
+rng = np.random.default_rng()
+spps = sorted(df.SNAME.unique())
+spp_ids = pd.Series(rng.permutation(len(spps)).astype("uint16"), name="id", index=spps)
+df["spp_id"] = df.SNAME.map(spp_ids)
+
+# save anonymized list of spp_ids per HUC12 where regional (rsgcn) = True and historical = False
+secas_huc12_rsgcn_spp = df.loc[~df.historical & df.regional].groupby("HUC12").agg({"spp_id": ["unique", "nunique"]})
+secas_huc12_rsgcn_spp.columns = ["species_ids", "count"]
+secas_huc12_rsgcn_spp["species_ids"] = secas_huc12_rsgcn_spp.species_ids.apply(lambda x: ",".join([str(v) for v in x]))
+secas_huc12_rsgcn_spp = secas_huc12[["geometry"]].join(secas_huc12_rsgcn_spp)
+# max count is ~30
+secas_huc12_rsgcn_spp["count"] = secas_huc12_rsgcn_spp["count"].fillna(0).astype("uint8")
+secas_huc12_rsgcn_spp["species_ids"] = secas_huc12_rsgcn_spp.species_ids.fillna("")
+write_dataframe(secas_huc12_rsgcn_spp.reset_index(), out_dir / "SECAS_anon_rsgcn_spp_HUC12.gdb", driver="OpenFileGDB")
 
 # Extract southeast-wide unique species list
 tmp = (
@@ -363,7 +383,7 @@ tmp = (
 for col in ["federal", "sgcn", "regional"]:
     tmp[col] = tmp[col].map({False: "n", True: "y"})
 
-tmp.to_csv(out_dir / "SECAS_spp_list_no_historical.csv", index=False)
+tmp.to_csv(out_dir / "SECAS_spp_list.csv", index=False)
 
 ########################################################################################################################
 
