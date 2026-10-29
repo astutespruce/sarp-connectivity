@@ -41,9 +41,9 @@ async def search_units(request: Request, layer: str, query: str):
     layers_placeholder = ", ".join(["?"] * len(layers))
 
     total_count = db.sql(
-        f"SELECT count(*) FROM map_units WHERE layer IN ({layers_placeholder}) AND key LIKE ?",
+        f"SELECT count(*) FROM map_units WHERE layer IN ({layers_placeholder}) AND key LIKE ? LIMIT 1",
         params=(layers + [f"%{query.replace(' ', '%')}%"]),
-    ).fetchone()[0]
+    ).fetchall()[0]
 
     sql_query = f"""
     SELECT *, instr(key, ?) AS ipos, length(key) as len

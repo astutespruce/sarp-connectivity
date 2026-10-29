@@ -43,7 +43,9 @@ async def search(request: Request, query: str):
         # strip whitespace if user copy/pasted from sidebar
         query = query.replace(" ", "") + "%"
 
-        total = db.sql("SELECT COUNT(*) FROM search_barriers WHERE SARPID LIKE ?", params=(query,)).fetchone()[0]
+        total = db.sql("SELECT COUNT(*) FROM search_barriers WHERE SARPID LIKE ? LIMIT 1", params=(query,)).fetchall()[
+            0
+        ]
 
         matches = db.sql(
             f"""SELECT {col_expr} FROM search_barriers
@@ -64,9 +66,9 @@ async def search(request: Request, query: str):
         # NOTE: we use the row_number() to preserve the row order through the join
         start = time()
         total = db.sql(
-            "SELECT count(*) FROM search_barriers_name WHERE search_key LIKE ?",
+            "SELECT count(*) FROM search_barriers_name WHERE search_key LIKE ? LIMIT 1",
             params=(f"%{query.replace(' ', '%')}%",),
-        ).fetchone()[0]
+        ).fetchall()[0]
 
         max_results = DEFAULT_BARRIER_SEARCH_RESULTS if len(query) < 6 else MAX_BARRIER_SEARCH_RESULTS
 
