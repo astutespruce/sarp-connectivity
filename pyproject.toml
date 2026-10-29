@@ -44,7 +44,6 @@ dev = [
     "scipy",
     "tabulate",
     "tqdm",
-    "watchfiles",
 ]
 
 [project.urls]
