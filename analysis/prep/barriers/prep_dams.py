@@ -314,7 +314,7 @@ for column in (
     df[column] = df[column].fillna(0).astype("uint8")
 
 
-for column in ("YearCompleted", "YearRemoved", "YearSurveyed", "YearFishPass", "StructureClass"):
+for column in ("YearCompleted", "YearRemoved", "YearSurveyed", "YearReconned", "YearFishPass", "StructureClass"):
     df[column] = df[column].fillna(0).astype("uint16")
 
 # Fix bad values for YearSurveyed

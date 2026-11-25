@@ -71,7 +71,7 @@ export const extractYearRemovedStats = (
 		.reverse()
 }
 
-export const classifySARPScore = (score: number) => {
+export const classifyNACC_Score = (score: number) => {
 	// assumes -1 (NODATA) already filtered out
 	if (score < 0.2) {
 		return 'severe barrier'

@@ -168,7 +168,7 @@ crossings["EJTribal"] = crossings.EJTribal.astype("bool")
 crossings["BarrierSeverity"] = np.uint8(0)
 crossings["PotentialProject"] = ""
 crossings["Constriction"] = np.uint8(0)
-crossings["SARP_Score"] = np.float32(-1.0)
+crossings["NACC_Score"] = np.float32(-1.0)
 crossings["ProtocolUsed"] = ""
 crossings["PartnerID"] = ""
 # add join field to join surveyed barriers to the older version of the IDs used for crossings
@@ -224,7 +224,7 @@ df = df.set_index("id", drop=False)
 ######### Fix data issues
 df["ManualReview"] = df.ManualReview.fillna(0).astype("uint8")
 df["Recon"] = df.Recon.fillna(0).astype("uint8")
-df["SARP_Score"] = df.SARP_Score.fillna(-1).astype("float32")
+df["NACC_Score"] = df.NACC_Score.fillna(-1).astype("float32")
 
 # fix casing issues of PotentialProject
 
@@ -373,15 +373,15 @@ df["ProtocolUsed"] = (
 nacc_protocol_ix = df.ProtocolUsed.str.contains(r"SARP|NACC|NAACC", regex=True) & ~df.ProtocolUsed.str.contains("ARSN")
 df["NACCProtocol"] = np.uint8(0)
 df.loc[nacc_protocol_ix, "NACCProtocol"] = np.uint8(1)
-df.loc[~nacc_protocol_ix, "SARP_Score"] = -1
+df.loc[~nacc_protocol_ix, "NACC_Score"] = -1
 
-# per guidance from Kat, anything where SARP_Score is 0 and potential project is
+# per guidance from Kat, anything where NACC_Score is 0 and potential project is
 # not severe barrier is not set correctly, set it to -1 (null)
-df.loc[(df.SARP_Score == 0) & (df.PotentialProject != "Severe Barrier"), "SARP_Score"] = -1
+df.loc[(df.NACC_Score == 0) & (df.PotentialProject != "Severe Barrier"), "NACC_Score"] = -1
 
-# per guidance from Kat, if SARP_Score != -1, assign as likely barrier
+# per guidance from Kat, if NACC_Score != -1, assign as likely barrier
 df.loc[
-    df.PotentialProject.isin(["Potential Project", "Proposed Project"]) & (df.SARP_Score != -1),
+    df.PotentialProject.isin(["Potential Project", "Proposed Project"]) & (df.NACC_Score != -1),
     "BarrierSeverity",
 ] = 6
 
@@ -473,7 +473,7 @@ df.loc[ix, "YearRemoved"] = df.loc[ix].YearFishPass
 ix = df.removed & (~df.Recon.isin([22, 23]))
 df.loc[ix, "Passability"] = np.uint8(0)  # unknown
 df.loc[ix, "BarrierSeverity"] = np.uint8(0)  # unknown
-df.loc[ix, "SARP_Score"] = np.float32(-1)  # unknown
+df.loc[ix, "NACC_Score"] = np.float32(-1)  # unknown
 
 
 # backfill ActiveList and KeepOnActiveList missing values
@@ -847,7 +847,7 @@ copy_cols = [
     "BarrierSeverity",
     "PotentialProject",
     "Constriction",
-    "SARP_Score",
+    "NACC_Score",
     "ProtocolUsed",
     "YearSurveyed",
     "YearSurveyedClass",
@@ -884,7 +884,7 @@ for col in [
     "BarrierSeverity",
     "PotentialProject",
     "Constriction",
-    "SARP_Score",
+    "NACC_Score",
     "ProtocolUsed",
     "YearSurveyed",
     "YearSurveyedClass",

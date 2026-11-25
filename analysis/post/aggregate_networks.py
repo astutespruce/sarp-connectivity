@@ -374,7 +374,7 @@ fill_columns = [
     "Constriction",
     "CrossingType",
     "RoadType",
-    "SARP_Score",
+    "NACC_Score",
     "SE_AOP",
     "BarrierSeverity",
     "Resurveyed",

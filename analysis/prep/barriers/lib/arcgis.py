@@ -287,6 +287,6 @@ async def get_attachments(client, url, token=None):
         .rename("attachments")
     )
 
-    df["attachments"] = url + "/" + df.index.astype("str") + "/attachements|" + df.attachments
+    df["attachments"] = url + "/" + df.index.astype("str") + "/attachments|" + df.attachments
 
     return df.attachments

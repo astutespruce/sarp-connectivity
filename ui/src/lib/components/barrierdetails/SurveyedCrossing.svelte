@@ -25,7 +25,7 @@
 	import SpeciesWatershedPresenceInfo from './SpeciesWatershedPresenceInfo.svelte'
 	import SurveyPhotos from './SurveyPhotos.svelte'
 
-	export const classifySARPScore = (score: number) => {
+	export const classifyNACC_Score = (score: number) => {
 		// assumes -1 (NODATA) already filtered out
 		if (score < 0.2) {
 			return 'severe barrier'
@@ -67,7 +67,7 @@
 		removed,
 		road,
 		roadtype,
-		sarp_score,
+		nacc_score,
 		totalmainstemupstreammiles,
 		totalmainstemdownstreammiles,
 		yearremoved
@@ -124,11 +124,11 @@
 	{/if}
 
 	{#if !removed}
-		{#if sarp_score >= 0}
+		{#if nacc_score >= 0}
 			<Entry label="NACC Aquatic Organism Passage score">
-				{formatNumber(sarp_score, 1)}
+				{formatNumber(nacc_score, 1)}
 				<div class="text-xs text-muted-foreground">
-					({classifySARPScore(sarp_score)})
+					({classifyNACC_Score(nacc_score)})
 				</div>
 			</Entry>
 		{/if}

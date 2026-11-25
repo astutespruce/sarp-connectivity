@@ -553,14 +553,15 @@ POTENTIALPROJECT_TO_SEVERITY = {
     "inaccessible": 0,
     "indeterminate": 3,
     "insignificant barrier": 5,
+    "insignificant drop": 5,
     "minor barrier": 4,  # remove from processing except for darter scenario
     "moderate barrier": 2,
     "no barrier": 8,  # removed from processing
     "no crossing": 8,
     "no upstream channel": 9,
     "no upstream habitat": 9,
-    # FIXME: update this; per direction from Kat on 10/16/2026, change this to severe barrier
-    "buried stream": 8,
+    # per direction from Kat on 10/16/2026, change buried stream to severe barrier
+    "buried stream": 1,
     "not scored": 0,
     "no": 8,
     "unassessed": 0,
@@ -568,7 +569,7 @@ POTENTIALPROJECT_TO_SEVERITY = {
     "completed": 0,  # marked as a removed barrier elsewhere
     "past project": 0,  # marked as a removed barrier elsewhere
     "removed crossing": 0,  # marked as a removed barrier elsewhere
-    # Potential / proposed project both get assigned as likely barrier if SARP_Score != -1
+    # Potential / proposed project both get assigned as likely barrier if NACC_Score != -1
     "potential project": 7,
     "proposed project": 7,
     "severe barrier": 1,

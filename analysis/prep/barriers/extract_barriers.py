@@ -23,7 +23,7 @@ rename_columns = {
     "PotentialFeasibility": "Feasibility",
     "Year_Removed": "YearRemoved",
     "OwnerType": "BarrierOwnerType",
-    "Year_Reconned": "YearSurveyed",
+    "Year_Surveyed": "YearSurveyed",
     "Active150": "ActiveList",
     "Priority_Identified": "IsPriority",
     # dam specific fields
@@ -43,6 +43,7 @@ rename_columns = {
     "PurposeCategory": "Purpose",
     "LowheadDam1": "LowheadDam",
     "YEAR_COMPLETED": "YearCompleted",
+    "Year_Reconned": "YearReconned",
     # waterfall specific fields
     "fall_type": "FallType",
     # crossing specific fields
@@ -51,6 +52,7 @@ rename_columns = {
     "RoadTypeId": "RoadType",
     "Potential_Project": "PotentialProject",
     "Protocol_Used": "ProtocolUsed",
+    "SARP_Score": "NACC_Score",
 }
 
 dam_columns = [
@@ -84,6 +86,7 @@ dam_columns = [
     "Recon3",
     "InvasiveSpecies",
     "YearCompleted",
+    "YearReconned",
     "YearRemoved",
     "YearFishPass",
     "Diversion",
@@ -147,7 +150,7 @@ small_barrier_columns = [
     "CrossingType",
     "Condition",
     "PotentialProject",
-    "SARP_Score",
+    "NACC_Score",
     "SE_AOP",
     "ProtocolUsed",
     "YearRemoved",
@@ -164,14 +167,16 @@ small_barrier_columns = [
 ]
 
 
-data_version = "10_09_2026"
+data_version = "11_25_2026"
 
 
 src_dir = Path("data/barriers/source")
 
 gdb = src_dir / f"NABI_input_{data_version}.gdb"
 layers = list_layers(gdb)[:, 0].tolist()
-public_layer = next(l for l in layers if "MASTER" in l)
+# temporary hack; 11/25/2026 version doesn't use clean names
+public_layer = next(l for l in layers if "SMASH" in l and not "PRIVATE" in l)
+# public_layer = next(l for l in layers if "MASTER" in l)
 private_layer = next(l for l in layers if "PRIVATE" in l)
 
 ### Extract domains
@@ -185,7 +190,7 @@ for f in dict_fields:
     domains[f.name] = dict(np.dstack([indexes, values])[0])
 
 
-# use_arrow doesn't work because of issues with domains
+# use_arrow doesn't work because of issues with domains and dates
 df = read_dataframe(gdb, layer=public_layer)
 df["geometry"] = shapely.force_2d(df.geometry.values)
 df = df.to_crs(CRS)
@@ -266,12 +271,7 @@ waterfalls[waterfall_columns + ["geometry"]].to_feather(src_dir / "waterfalls.fe
 small_barriers = (
     df.loc[df.BarrierType == "small_barriers"]
     .reset_index(drop=True)
-    .rename(
-        columns={
-            "LocalID": "SourceID",
-            "CrossingConditionId": "Condition",
-        }
-    )
+    .rename(columns={"LocalID": "SourceID", "CrossingConditionId": "Condition"})
 )
 missing = [c for c in small_barrier_columns if c not in small_barriers.columns]
 if len(missing):

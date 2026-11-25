@@ -60,7 +60,7 @@ for barrier_type in ["dams", "small_barriers"]:
     status_fields = barrier_status_fields[barrier_type]
     summary_fields = barrier_summary_fields[barrier_type]
 
-    extra_fields = ["SARP_Score"] if barrier_type == "small_barriers" else []
+    extra_fields = ["NACC_Score"] if barrier_type == "small_barriers" else []
 
     df = pd.read_feather(
         data_dir / f"{barrier_type}.feather",
@@ -90,7 +90,7 @@ for barrier_type in ["dams", "small_barriers"]:
         ).astype("uint8")
     else:
         df["proposed_project"] = df.PotentialProject.isin(["Proposed Project"]).astype("uint8")
-        df["scored"] = df.SARP_Score != -1
+        df["scored"] = df.NACC_Score != -1
 
     for col in status_fields + [
         "HasNetwork",
@@ -122,7 +122,7 @@ for barrier_type in ["dams", "small_barriers"]:
                 df.is_confirmed_estimated.sum()
             )
         else:
-            data["scored (SARP_Score>=0)"] = df.scored.sum()
+            data["scored (NACC_Score>=0)"] = df.scored.sum()
             data["proposed_project"] = df.proposed_project.sum()
             summary_fields += ["proposed_project", "scored"]
 

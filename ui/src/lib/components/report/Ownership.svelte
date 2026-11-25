@@ -20,7 +20,7 @@
 	} from '#lib/config/constants.js'
 
 	import { formatNumber } from '#lib/util/format.js'
-	import { classifySARPScore } from '#lib/util/stats.js'
+	import { classifyNACC_Score } from '#lib/util/stats.js'
 	import { isEmptyString } from '#lib/util/string.js'
 
 	const {
@@ -47,7 +47,7 @@
 		constriction,
 		passability,
 		barrierseverity,
-		sarp_score,
+		nacc_score,
 		storagevolume,
 		removed,
 		costlower,
@@ -248,10 +248,10 @@
 					</div>
 				{/if}
 
-				{#if !removed && sarp_score >= 0}
+				{#if !removed && nacc_score >= 0}
 					<div>
 						NACC Aquatic Organism Passage Score:
-						{formatNumber(sarp_score, 1)} ({classifySARPScore(sarp_score)})
+						{formatNumber(nacc_score, 1)} ({classifyNACC_Score(nacc_score)})
 
 						{#if !isEmptyString(protocolused)}
 							<div class="mt-4">
