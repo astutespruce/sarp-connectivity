@@ -289,12 +289,17 @@ def get_network_results(df, network_type, state_ranks=False, huc8_ranks=False):
         networks[upstream_col] = networks[upstream_col].map({False: "", True: EPA_CAUSE_TO_CODE[key]})
         networks[downstream_col] = networks[downstream_col].map({False: "", True: EPA_CAUSE_TO_CODE[key]})
 
-    networks["MainstemUpstreamImpairment"] = networks[upstream_cols].apply(
-        lambda row: ",".join([x for x in row if x]), axis=1
-    )
-    networks["MainstemDownstreamImpairment"] = networks[downstream_cols].apply(
-        lambda row: ",".join([x for x in row if x]), axis=1
-    )
+    # use fast function directly against numpy arrays; this converts to row-wise
+    # arrays
+    networks["MainstemImpairment"] = [
+        ",".join(sorted(set(filter(None, row)))) for row in networks[upstream_cols + downstream_cols].to_numpy()
+    ]
+    networks["MainstemUpstreamImpairment"] = [
+        ",".join(sorted(filter(None, row))) for row in networks[upstream_cols].to_numpy()
+    ]
+    networks["MainstemDownstreamImpairment"] = [
+        ",".join(sorted(filter(None, row))) for row in networks[downstream_cols].to_numpy()
+    ]
     networks = networks.drop(columns=upstream_cols + downstream_cols)
 
     ### Calculate tiers

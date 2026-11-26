@@ -108,6 +108,7 @@ MULTIPLE_VALUE_DICT_FIELDS = [
     "SalmonidESU",
     "DisadvantagedCommunity",
     "FishHabitatPartnership",
+    "MainstemImpairment",
     "MainstemUpstreamImpairment",
     "MainstemDownstreamImpairment",
 ]
@@ -189,6 +190,7 @@ METRIC_FIELDS = [
     "PerennialMainstemGainMiles",
     "MainstemNetworkMiles",
     "PerennialMainstemNetworkMiles",
+    "MainstemImpairment",
     # downstream linear networks (to next barrier or outlet)
     "FreeLinearDownstreamMiles",
     "FreePerennialLinearDownstreamMiles",
@@ -382,6 +384,7 @@ FILTER_FIELDS = [
     "UnalteredWetlandClass",
     "DiadromousHabitat",
     "YearSurveyedClass",
+    "MainstemImpairment",
     "MainstemUpstreamImpairment",
     "MainstemDownstreamImpairment",
 ]
@@ -1762,7 +1765,7 @@ FIELD_DEFINITIONS = {
     "UnalteredMainstemUpstreamMiles": "number of unaltered miles in the upstream mainstem river network from this {type}, including miles in waterbodies.  See TotalMainstemUpstreamMiles for definition of mainstem and UnalteredUpstreamMiles for definition of unaltered reaches.  0 = no mainstem, -1 = not available.",
     "PerennialUnalteredMainstemUpstreamMiles": "number of unaltered perennial miles in the upstream mainstem river network from this {type}, including miles in waterbodies.  See TotalMainstemUpstreamMiles for definition of mainstem and PerennialUnalteredUpstreamMiles for definition of perennial unaltered reaches.   0 = no mainstem, -1 = not available.",
     "PercentMainstemUnaltered": "percent of the upstream mainstem river network length from this {type} that is not specifically identified in NHD or the National Wetlands Inventory as altered (canal / ditch, within a reservoir, or other channel alteration).  0 = no mainstem, -1 = not available.",
-    "MainstemUpstreamImpairment": "List of water quality impairments present in the upstream mainstem network for this {type}, derived from the EPA ATTAINS water quality dataset (https://www.epa.gov/waterdata/attains) associated with NHD HR flowlines.  Please see https://tool.aquaticbarriers.org/methods/epa/ for more information.  a=algal growth, b=impaired biota (cause unknown), f=fish kills (cause unknown), h=habitat alterations, o=oxygen depletion, t=temperature, y=hydrologic alteration.",
+    "MainstemUpstreamImpairment": "List of water quality impairments present in the upstream mainstem network for this {type}, derived from the EPA ATTAINS water quality dataset (https://www.epa.gov/waterdata/attains) associated with NHD HR flowlines.  Please see https://tool.aquaticbarriers.org/methods/epa/ for more information.  See MainstemImpairment for definition of codes.",
     # downstream mainstem network
     "TotalMainstemDownstreamMiles": "number of miles in the mainstem network from this {type}, including miles in waterbodies.  Note: this measures the length of the complete downstream network including all tributaries, and is not limited to the shortest downstream path.  0 = no mainstem, -1 = not available.",
     "FreeMainstemDownstreamMiles": "number of free-flowing miles in the downstream mainstem network.  Excludes miles in altered reaches in waterbodies.  0 = no mainstem, -1 = not available.",
@@ -1770,7 +1773,7 @@ FIELD_DEFINITIONS = {
     "FreeIntermittentMainstemDownstreamMiles": "number of free-flowing ephemeral and intermittent miles in the downstream mainstem network.  Excludes miles altered reaches in waterbodies.  See IntermittentUpstreamMiles for definition of intermittent reaches. 0 = no mainstem, -1 = not available.",
     "FreeAlteredMainstemDownstreamMiles": "number of free-flowing altered miles in the downstream mainstem network from this {type}.  Excludes miles in altered reaches in waterbodies.  See AlteredUpstreamMiles for definition of altered reaches. 0 = no mainstem,  -1 = not available.",
     "FreeUnalteredMainstemDownstreamMiles": "number of free-flowing altered miles in the downstream mainstem network from this {type}.  Excludes miles in altered reaches in waterbodies.  See UnalteredUpstreamMiles for definition of unaltered reaches.  0 = no mainstem,  -1 = not available.",
-    "MainstemDownstreamImpairment": "List of water quality impairments present in the downstream mainstem network for this {type}, derived from the EPA ATTAINS water quality dataset (https://www.epa.gov/waterdata/attains) associated with NHD HR flowlines.  Please see https://tool.aquaticbarriers.org/methods/epa/ for more information.  See MainstemUpstreamImpairment for definition of codes.",
+    "MainstemDownstreamImpairment": "List of water quality impairments present in the downstream mainstem network for this {type}, derived from the EPA ATTAINS water quality dataset (https://www.epa.gov/waterdata/attains) associated with NHD HR flowlines.  Please see https://tool.aquaticbarriers.org/methods/epa/ for more information. See MainstemImpairment for definition of codes.",
     # downstream linear networks (to next barrier or outlet)
     "FreeLinearDownstreamMiles": "number of miles in the linear downstream flow direction between this {type} and the next barrier downstream (if any) or downstream-most point (e.g., ocean, river outlet, interior basin, etc) on the full aquatic network on which it occurs. Excludes miles in altered reaches in waterbodies.  -1 = not available.",
     "FreePerennialLinearDownstreamMiles": "number of perennial miles in the linear downstream flow direction between this {type} and the next barrier downstream or downstream-most point on the full aquatic network on which it occurs.  Excludes miles in altered reaches in waterbodies.  See PerennialUpstreamMiles for definition of perennial reaches. -1 = not available.",
@@ -1782,6 +1785,7 @@ FIELD_DEFINITIONS = {
     "PerennialMainstemGainMiles": "absolute number of perennial mainstem miles that could be gained by removal of this {type}.  Calculated as the minimum of the PerennialMainstemUpstreamMiles and FreePerennialMainstemDownstreamMiles unless the downstream network flows into the Great Lakes or the Ocean and has no downstream barriers, in which case this is based only on TotalMainstemUpstreamMiles.  -1 = not available.",
     "MainstemNetworkMiles": "sum of TotalMainstemUpstreamMiles and FreeMainstemDownstreamMiles. -1 = not available.",
     "PerennialMainstemNetworkMiles": "sum of PerennialMainstemUpstreamMiles and FreePerennialMainstemDownstreamMiles. -1 = not available.",
+    "MainstemImpairment": "List of water quality impairments present in the upstream or downstream mainstem network for this {type}, derived from the EPA ATTAINS water quality dataset (https://www.epa.gov/waterdata/attains) associated with NHD HR flowlines.  Please see https://tool.aquaticbarriers.org/methods/epa/ for more information.  a=algal growth, b=impaired biota (cause unknown), f=fish kills (cause unknown), h=habitat alterations, o=oxygen depletion, t=temperature, y=hydrologic alteration.",
     # barrier counts upstream / downstream
     "UpstreamWaterfalls": "number of waterfalls at the upstream ends of the functional network for this {type}. -1 = not available.",
     "UpstreamDams": "number of dams at the upstream ends of the functional network for this {type}.",

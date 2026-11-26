@@ -398,6 +398,17 @@ export const combinedBarriers = [
 				...getEntries(UNALTERED_WETLAND_CLASS)
 			},
 			{
+				field: 'mainstemimpairment',
+				title: 'Water quality impairments in the upstream or downstream mainstem network',
+				sort: false,
+				help: 'Based on data derived from EPA ATTAINS water quality data within the upstream or downstream mainstem network.  Water quality data are assigned to NHD flowlines and may not perfectly align with aquatic networks used in this analysis, and thus should be treated as a reasonable approximation.',
+				hideMissingValues: true,
+				hideIfEmpty: true,
+				isArray: true,
+				labels: Object.values(EPA_CAUSE_CODES),
+				values: Object.keys(EPA_CAUSE_CODES)
+			},
+			{
 				field: 'mainstemupstreamimpairment',
 				title: 'Water quality impairments in the upstream mainstem network',
 				sort: false,

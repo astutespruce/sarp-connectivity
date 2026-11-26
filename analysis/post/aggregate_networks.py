@@ -167,6 +167,7 @@ for col in [
     "FedRegulatoryAgency",
     "Trout",
     "NativeTerritories",
+    "MainstemImpairment",
     "MainstemUpstreamImpairment",
     "MainstemDownstreamImpairment",
     "UpstreamBarrier",
