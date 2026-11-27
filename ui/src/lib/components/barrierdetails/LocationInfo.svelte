@@ -14,7 +14,7 @@
 		WATERBODY_SIZECLASS,
 		FISH_HABITAT_PARTNERSHIPS,
 		STATES,
-		// TNC_COLDWATER_STATUS,
+		COLDWATER_STATUS,
 		TNC_RESILIENCE,
 		TU_BROOK_TROUT_PORTFOLIO,
 		WILDSCENIC_RIVER_LONG_LABELS
@@ -63,7 +63,7 @@
 		yearsurveyed = null,
 		resurveyed = null,
 		fatality = null,
-		// cold = null,
+		cold = null,
 		resilience = null,
 		brooktroutportfolio = null,
 		hasnetwork = false,
@@ -259,16 +259,21 @@
 	</Entry>
 {/if}
 
-<!-- {#if cold}
-	<Entry label="Ability of the watershed to maintain cold water habitat">
-		{TNC_COLDWATER_STATUS[cold as keyof typeof TNC_COLDWATER_STATUS]}
+{#if cold}
+	<Entry label="Located on coldwater habitat">
+		{COLDWATER_STATUS[cold as keyof typeof COLDWATER_STATUS]}
 
 		<div class="text-xs text-muted-foreground mt-4">
-			Based on The Nature Conservancy's cold water temperature score where this barrier occurs (TNC;
-			March 2024).
+			Based on potential coldwater habitat derived from StreamCat (Hill et al. 2016) reference
+			condition mean summer stream water temperature corresponding to the coldest and cold water
+			categories (&lt;18°C) extracted by TNC as part of TNC's Freshwater Resilience project, and
+			mapped from NHD medium resolution to high resolution flowlines for use in this tool. Due to
+			the methods, this underestimates coldwater habitat because NHD high resolution flowlines in
+			landscape areas with coldwater habitat were not necessarily included in the medium resolution
+			flowlines provided by StreamCat and thus not mapped as coldwater habitat here.
 		</div>
 	</Entry>
-{/if} -->
+{/if}
 
 {#if resilience}
 	<Entry label="Freshwater resilience">

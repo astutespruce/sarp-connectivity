@@ -159,7 +159,7 @@ These are the network lines dissolved to the network level, with functional netw
 - pct_unaltered: percent of network miles that are altered
 - pct_perennial_unaltered: percent of network miles that are not altered
 - pct_resilient: percent of the network miles that are in resilient watersheds
-- pct_cold: percent of the network miles that are within cold water habitat watersheds
+- pct_cold: percent of the network miles that on flowlines with potential coldwater habitat
 - natfldpln: percent of floodplain in natural landcover types
 - sizeclasses: number of unique size classes in network
 - barrier: barrier type at root of network

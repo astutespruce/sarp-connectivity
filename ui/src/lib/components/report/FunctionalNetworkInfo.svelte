@@ -14,13 +14,13 @@
 		alteredupstreammiles,
 		unalteredupstreammiles,
 		resilientupstreammiles,
-		// coldupstreammiles,  TEMP: to be updated with new data source
+		coldupstreammiles,
 		freedownstreammiles,
 		freeperennialdownstreammiles,
 		freealtereddownstreammiles,
 		freeunaltereddownstreammiles,
 		freeresilientdownstreammiles,
-		// freecolddownstreammiles,  TEMP: to be updated with new data source
+		freecolddownstreammiles,
 		sizeclasses,
 		landcover,
 		excluded,
@@ -228,11 +228,11 @@
 					<td>{formatNumber(freeresilientdownstreammiles, 2, true)}</td>
 				</tr>
 
-				<!-- <tr>
+				<tr>
 					<td>Coldwater habitat miles</td>
 					<td>{formatNumber(coldupstreammiles, 2, true)}</td>
 					<td>{formatNumber(freecolddownstreammiles, 2, true)}</td>
-				</tr> -->
+				</tr>
 			</tbody>
 		</table>
 
@@ -288,9 +288,15 @@
 				The Nature Conservancy's Freshwater Resilience
 			</a>
 			dataset (v0.44).
-
-			<!-- Coldwater habitat miles are the total length of stream reaches that are within
-			watersheds with slighly above average or greater cold temperature scores (TNC, March 2024). -->
+			<br />
+			<br />
+			Coldwater habitat is derived from StreamCat (Hill et al. 2016) reference condition mean summer
+			stream water temperature corresponding to the coldest and cold water categories (&lt;18°C) extracted
+			by TNC as part of TNC's Freshwater Resilience project, and mapped from NHD medium resolution to
+			high resolution flowlines for use in this tool. Due to the methods, this underestimates coldwater
+			habitat because NHD high resolution flowlines in landscape areas with coldwater habitat were not
+			necessarily included in the medium resolution flowlines provided by StreamCat and thus not mapped
+			as coldwater habitat here.
 			<br />
 			<br />
 			Unaltered lakes and ponds include any that intersect a stream reach in the upstream functional

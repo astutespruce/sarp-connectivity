@@ -1105,6 +1105,7 @@ flowlines = (
 
 df = df.join(flowlines, on="lineID")
 
+
 df["NHDPlusID"] = df.NHDPlusID.fillna(-1).astype("int64")
 df.StreamOrder = df.StreamOrder.fillna(-1).astype("int8")
 
@@ -1157,6 +1158,16 @@ df.loc[df.AnnualFlow <= 0, "AnnualFlow"] = -1
 # cast fields with missing values to float32
 for field in ["AnnualVelocity", "AnnualFlow", "TotDASqKm"]:
     df[field] = df[field].fillna(-1).astype("float32")
+
+
+### join in cold water flowline status
+cold = pd.read_feather(
+    data_dir / "tnc_coldwater/derived/tnc_coldwater_flowlines.feather", columns=["NHDPlusID"]
+).set_index("NHDPlusID")
+cold["Cold"] = 1
+df = df.join(cold, on="NHDPlusID")
+df.loc[df.Cold.isnull() & (df.NHDPlusID != -1), "Cold"] = 0
+df["Cold"] = df.Cold.fillna(-1).astype("int8")
 
 print("dams on loops:\n", df.groupby("loop").size())
 print("dams on offnetwork flowlines: \n", df.groupby("offnetwork_flowline").size())

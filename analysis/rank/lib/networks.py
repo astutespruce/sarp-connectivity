@@ -9,11 +9,11 @@ import pyarrow.compute as pc
 from analysis.constants import EPA_CAUSE_TO_CODE
 from analysis.lib.io import read_arrow_tables
 from analysis.rank.lib.metrics import (
-    # classify_percent_cold,
     classify_downstream_barriers,
     classify_downstream_miles,
     classify_gain_miles,
     classify_mainstem_gain_miles,
+    classify_percent_cold,
     classify_percent_resilient,
     classify_percent_unaltered,
     classify_unaltered_waterbody_area,
@@ -41,7 +41,7 @@ NETWORK_COLUMNS = [
     "UnalteredUpstreamMiles",
     "PerennialUnalteredUpstreamMiles",
     "ResilientUpstreamMiles",
-    # "ColdUpstreamMiles",  TEMP: to be updated with new data source
+    "ColdUpstreamMiles",
     "TotalDownstreamMiles",
     "FreeDownstreamMiles",
     "FreePerennialDownstreamMiles",
@@ -50,7 +50,7 @@ NETWORK_COLUMNS = [
     "FreeUnalteredDownstreamMiles",
     # "FreePerennialUnalteredDownstreamMiles", # not used
     "FreeResilientDownstreamMiles",
-    # "FreeColdDownstreamMiles",  TEMP: to be updated with new data source
+    "FreeColdDownstreamMiles",
     "GainMiles",
     "FunctionalNetworkMiles",
     "PerennialGainMiles",
@@ -59,7 +59,7 @@ NETWORK_COLUMNS = [
     "PercentUnaltered",
     "PercentPerennialUnaltered",
     "PercentResilient",
-    # "PercentCold",  TEMP: to be updated with new data source
+    "PercentCold",
     "Landcover",
     "SizeClasses",
     "PerennialSizeClasses",
@@ -232,7 +232,7 @@ def get_network_results(df, network_type, state_ranks=False, huc8_ranks=False):
 
     networks["PercentUnalteredClass"] = classify_percent_unaltered(networks.PercentUnaltered)
     networks["PercentResilientClass"] = classify_percent_resilient(networks.PercentResilient)
-    # networks["PercentColdClass"] = classify_percent_cold(networks.PercentCold)  TEMP: to be updated with new data source
+    networks["PercentColdClass"] = classify_percent_cold(networks.PercentCold)
 
     networks["UnalteredWaterbodyClass"] = classify_unaltered_waterbody_area(networks.UnalteredWaterbodyAcres)
     networks["UnalteredWetlandClass"] = classify_unaltered_wetland_area(networks.UnalteredWetlandAcres)

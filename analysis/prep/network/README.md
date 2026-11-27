@@ -14,9 +14,10 @@ This stage involves processing NHD data and related data into data structures th
 8. Run `extract_lagos.py` to extract reservoirs from the LAGOS dataset.
 9. Run `merge_waterbodies.py` to merge NHD and NWI waterbodies (and others, depending on region) and `merge_wetlands` to merge NHD and NWI wetlands.
 10. Run `extract_epa.py` to extract EPA measures of water conditions that impact aquatic organisms.
-11. Run `prepare_flowlines_waterbodies.py` to preprocess flowlines and waterbodies into data structures ready for analysis.
-12. Run `find_nhd_dams.py` to intersect NHD dam-related features with flowlines and extract intersection points.
-13. Run `prep_floodplain_stats.py` to extract pre-calculated statistics on natural landcover within floodplains for each flowline's catchment.
+11. Run `extract_coldwater.py` to extract coldwater flowlines based on NHD medium resolution / StreamCat.
+12. Run `prepare_flowlines_waterbodies.py` to preprocess flowlines and waterbodies into data structures ready for analysis.
+13. Run `find_nhd_dams.py` to intersect NHD dam-related features with flowlines and extract intersection points.
+14. Run `prep_floodplain_stats.py` to extract pre-calculated statistics on natural landcover within floodplains for each flowline's catchment.
 
 Now the underlying aquatic networks are ready for the network analysis.
 
@@ -189,9 +190,6 @@ via email.
 Resilient NHD flowlines were extracted where flowlines mostly overlap with areas
 above average in the TNC resilience dataset.
 
-Coldwater habitat flowlines were extracted where flowlines mostly overlap with areas at
-least above average in the TNC cold water scores dataset.
-
 Run `special/prepare_tnc_resilience.py` to extract TNC resilience and cold water
 areas to NHD flowlines.
 
@@ -242,7 +240,24 @@ EPA nationwide data were downloaded on 6/28/2025 from https://www.epa.gov/waterd
 Run `extract_epa.py` to extract EPA areas and lines and assign the best-fitting
 flowlines. This creates `data/epa/derived/epa_flowlines.feather`.
 
-### 11. Prepare flowlines and waterbodies:
+### 11. Extract coldwater data
+
+NHD medium resolution flowlines and mean summer stream water temperature from
+StreamCat ([Hill et al. 2016](https://www.epa.gov/national-aquatic-resource-surveys/streamcat-dataset)) were provided by Arlene Olivero @ TNC via email on 9/28/2026.
+Data provided by Arlene align with copy of the data used in TNC's freshwater
+resilience work. This extracts the `TP1` and `TP2` classes assigned by TNC, which
+corresponds to <= 18°C.
+
+Run `extract_tnc_coldwater.py` to attribute coldwater segments from NHD medium resolution
+data to NHD high resolution data.
+
+This uses similar methods as for attributing species habitat data from medium
+resolution to high resolution:
+
+- join on ReachCode where they are similar lengths and reasonably close together
+- join on proximity and try to identify NHD HR flowlines with best overlap without too much overshoot
+
+### 12. Prepare flowlines and waterbodies:
 
 Run `prepare_flowlines_waterbodies.py` to preprocess flowlines and waterbodies into data structures ready for analysis. This implements the bulk of the logic to extract the appropriate flowline and waterbodies. This logic may need to be tuned to refine the network connectivity analysis.
 
@@ -272,7 +287,7 @@ This creates "clean" data for further analysis in `data/nhd/clean/<region>`:
 
 The script outputs files with erroneous data, if errors are detected during processing. These are identified by `error_*` with a name that indicates the nature of the error.
 
-### 12. Find NHD dams
+### 13. Find NHD dams
 
 Run `find_nhd_dams.py` to extract NHD dams from `nhd_lines.feather` and `nhd_areas.feather` above.
 
@@ -292,7 +307,7 @@ WARNING: there are data issues apparent in the NHD lines and areas. Some feature
 
 This creates `data/nhd/merged/nhd_dams_pt.feather`
 
-### 13. Prepare floodplain metrics
+### 14. Prepare floodplain metrics
 
 Run `prepare_floodplain_stats.py` to prepare the floodplain data provided by SARP for later analysis.
 

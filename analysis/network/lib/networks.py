@@ -209,7 +209,7 @@ def load_flowlines(huc2s):
         .combine_chunks()
     )
 
-    # TNC resilient / cold join on NHDPlusID
+    # TNC resilient joins on NHDPlusID
     resilient = (
         dataset(
             data_dir / "tnc_resilience/derived/tnc_resilient_flowlines.feather",
@@ -220,11 +220,24 @@ def load_flowlines(huc2s):
             columns=[
                 "NHDPlusID",
                 "resilient",
-                # "cold"  TEMP: to be updated with new data source
             ],
         )
         .combine_chunks()
     )
+
+    # Cold water joins in NHDPlusID
+    cold = (
+        dataset(
+            data_dir / "tnc_coldwater/derived/tnc_coldwater_flowlines.feather",
+            format="feather",
+        )
+        .to_table(
+            filter=pc.field("HUC2").isin(huc2s),
+            columns=["NHDPlusID"],
+        )
+        .combine_chunks()
+    )
+    cold = cold.append_column("cold", pa.array(np.repeat([True], len(cold))))
 
     # Species habitat fields join on NHDPlusID
     habitat_dataset = dataset(data_dir / "species/derived/combined_species_habitat.feather", format="feather")
@@ -257,6 +270,7 @@ def load_flowlines(huc2s):
     flowlines = (
         flowlines.join(floodplain_stats, "NHDPlusID")
         .join(resilient, "NHDPlusID")
+        .join(cold, "NHDPlusID")
         .join(habitat, "NHDPlusID")
         .join(environmental_justice, "NHDPlusID")
         .join(epa, "NHDPlusID")
@@ -272,7 +286,7 @@ def load_flowlines(huc2s):
             out[col] = pc.cast(pc.fill_null(flowlines[col], 0), pa.float32())
         elif col in [
             "resilient",
-            #  "cold",   TEMP: to be updated with new data source
+            "cold",
             "EJTract",
             "EJTribal",
         ] + habitat_cols + list(EPA_CAUSE_TO_CODE.keys()):

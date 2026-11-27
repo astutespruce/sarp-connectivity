@@ -731,6 +731,17 @@ df.loc[df.AnnualFlow <= 0, "AnnualFlow"] = -1
 for field in ["AnnualVelocity", "AnnualFlow", "TotDASqKm"]:
     df[field] = df[field].fillna(-1).astype("float32")
 
+
+### join in cold water flowline status
+cold = pd.read_feather(
+    data_dir / "tnc_coldwater/derived/tnc_coldwater_flowlines.feather", columns=["NHDPlusID"]
+).set_index("NHDPlusID")
+cold["Cold"] = 1
+df = df.join(cold, on="NHDPlusID")
+df.loc[df.Cold.isnull() & (df.NHDPlusID != -1), "Cold"] = 0
+df["Cold"] = df.Cold.fillna(-1).astype("int8")
+
+
 df.reset_index(drop=True).to_feather(src_dir / "road_crossings.feather")
 
 

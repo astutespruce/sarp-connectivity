@@ -17,15 +17,15 @@
 		alteredupstreammiles = 0,
 		unalteredupstreammiles = 0,
 		resilientupstreammiles = 0,
-		// coldupstreammiles = 0,  TEMP: to be updated with new data source
+		coldupstreammiles = 0,
 		freedownstreammiles = 0,
 		freeperennialdownstreammiles = 0,
 		freealtereddownstreammiles = 0,
 		freeunaltereddownstreammiles = 0,
 		freeresilientdownstreammiles = 0,
-		// freecolddownstreammiles = 0,  TEMP: to be updated with new data source
+		freecolddownstreammiles = 0,
 		percentresilient = 0,
-		// percentcold = 0,  TEMP: to be updated with new data source
+		percentcold = 0,
 		sizeclasses = 0,
 		landcover = 0,
 		invasive = false,
@@ -225,22 +225,30 @@
 			<td>{formatNumber(freeresilientdownstreammiles, 2, true)}</td>
 		</tr>
 
-		<!-- <tr>
+		<tr>
 			<td>
 				<InfoTooltip title="Coldwater habitat miles">
-					Total coldwater habitat miles upstream is the sum of all reach lengths that are within
-					watersheds with slighly above average or greater cold temperature scores within The Nature
-					Conservancy's Freshwater Resilience dataset (March 2024).
+					Total coldwater habitat miles upstream is the sum of all reach lengths that are on
+					flowlines with mapped potential coldwater habitat.
 					<br />
 					<br />
-					Total coldwater habitat miles downstream is the sum of all reach lengths in the functional network
-					immediately downstream of this network that are within watersheds with slighly above average
-					or greater cold temperature scores, excluding all lengths within altered waterbodies.
+					Total coldwater habitat miles downstream is the sum of all reach lengths in the functional
+					network immediately downstream of this network that are on flowlines with mapped potential
+					cold water habitat, excluding all lengths within altered waterbodies.
+					<br />
+					<br />
+					Coldwater habitat is derived from StreamCat (Hill et al. 2016) reference condition mean summer
+					stream water temperature corresponding to the coldest and cold water categories (&lt;18°C)
+					extracted by TNC as part of TNC's Freshwater Resilience project, and mapped from NHD medium
+					resolution to high resolution flowlines for use in this tool. Due to the methods, this underestimates
+					coldwater habitat because NHD high resolution flowlines in landscape areas with coldwater habitat
+					were not necessarily included in the medium resolution flowlines provided by StreamCat and
+					thus not mapped as coldwater habitat here.
 				</InfoTooltip>
 			</td>
 			<td>{formatNumber(coldupstreammiles, 2, true)}</td>
 			<td>{formatNumber(freecolddownstreammiles, 2, true)}</td>
-		</tr> -->
+		</tr>
 
 		{#if barrierType !== 'waterfalls'}
 			<tr class="border-t-2 border-t-grey-4">

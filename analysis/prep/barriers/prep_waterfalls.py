@@ -361,6 +361,15 @@ for field in ["AnnualVelocity", "AnnualFlow", "TotDASqKm"]:
 
 print(df.groupby("loop").size())
 
+### join in cold water flowline status
+cold = pd.read_feather(
+    data_dir / "tnc_coldwater/derived/tnc_coldwater_flowlines.feather", columns=["NHDPlusID"]
+).set_index("NHDPlusID")
+cold["Cold"] = 1
+df = df.join(cold, on="NHDPlusID")
+df.loc[df.Cold.isnull() & (df.NHDPlusID != -1), "Cold"] = 0
+df["Cold"] = df.Cold.fillna(-1).astype("int8")
+
 
 ### Add lat / lon and drop geometry
 print("Adding lat / lon fields")
