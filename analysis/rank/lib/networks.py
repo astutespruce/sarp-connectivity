@@ -98,6 +98,13 @@ NETWORK_COLUMNS = [
     "MainstemNetworkMiles",
     "PerennialMainstemGainMiles",
     "PerennialMainstemNetworkMiles",
+    # mainstem upstream / downstream richness
+    "MaxMainstemUpstreamMigratoryFishRichness",
+    "MaxMainstemUpstreamDiadromousFishRichness",
+    "MaxMainstemUpstreamSGCNFishRichness",
+    "MaxMainstemDownstreamMigratoryFishRichness",
+    "MaxMainstemDownstreamDiadromousFishRichness",
+    "MaxMainstemDownstreamSGCNFishRichness",
     # mainstem upstream / downstream EPA impairments (these will be consolidated into a single upstream field and downstream field)
     "HasMainstemUpstreamTemperature",
     "HasMainstemUpstreamCauseUnknownImpairedBiota",

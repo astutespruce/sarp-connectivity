@@ -12,7 +12,15 @@ from pyarrow.dataset import dataset
 
 from analysis.constants import NETWORK_TYPES, SEVERITY_TO_PASSABILITY, STATES
 from analysis.lib.util import append, get_signed_dtype
-from analysis.rank.lib.metrics import classify_annual_flow, classify_cost, classify_spps, classify_streamorder
+from analysis.rank.lib.metrics import (
+    classify_annual_flow,
+    classify_cost,
+    classify_diadromous_species_richness,
+    classify_migratory_species_richness,
+    classify_sgcn_species_richness,
+    classify_spps,
+    classify_streamorder,
+)
 from analysis.rank.lib.networks import get_network_results, get_removed_network_results
 from api.constants import (
     BARRIER_SEARCH_RESULT_FIELDS,
@@ -94,9 +102,12 @@ dams["StreamOrderClass"] = classify_streamorder(dams.StreamOrder)
 for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
     dams[f"{col}Class"] = classify_spps(dams[col])
 
+dams["MigratoryFishRichnessClass"] = classify_migratory_species_richness(dams.MigratoryFishRichness.fillna(-1))
+dams["DiadromousFishRichnessClass"] = classify_diadromous_species_richness(dams.DiadromousFishRichness.fillna(-1))
+dams["SGCNFishRichnessClass"] = classify_sgcn_species_richness(dams.SGCNFishRichness.fillna(-1))
+
 dams["CostClass"] = classify_cost(dams.CostMean.fillna(-1))
 dams["AnnualFlowClass"] = classify_annual_flow(dams.AnnualFlow)
-
 dams["FatalityClass"] = (dams.Fatality > 0).fillna(0).astype("uint8")
 
 
@@ -214,6 +225,15 @@ small_barriers = small_barriers.loc[~(small_barriers.dropped | small_barriers.du
 small_barriers["StreamOrderClass"] = classify_streamorder(small_barriers.StreamOrder)
 for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
     small_barriers[f"{col}Class"] = classify_spps(small_barriers[col])
+
+small_barriers["MigratoryFishRichnessClass"] = classify_migratory_species_richness(
+    small_barriers.MigratoryFishRichness.fillna(-1)
+)
+small_barriers["DiadromousFishRichnessClass"] = classify_diadromous_species_richness(
+    small_barriers.DiadromousFishRichness.fillna(-1)
+)
+small_barriers["SGCNFishRichnessClass"] = classify_sgcn_species_richness(small_barriers.SGCNFishRichness.fillna(-1))
+
 
 small_barriers["AnnualFlowClass"] = classify_annual_flow(small_barriers.AnnualFlow)
 
@@ -608,6 +628,14 @@ search_barriers = pd.concat(
 crossings["StreamOrderClass"] = classify_streamorder(crossings.StreamOrder)
 for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
     crossings[f"{col}Class"] = classify_spps(crossings[col])
+
+crossings["MigratoryFishRichnessClass"] = classify_migratory_species_richness(
+    crossings.MigratoryFishRichness.fillna(-1)
+)
+small_barriers["DiadromousFishRichnessClass"] = classify_diadromous_species_richness(
+    crossings.DiadromousFishRichness.fillna(-1)
+)
+crossings["SGCNFishRichnessClass"] = classify_sgcn_species_richness(crossings.SGCNFishRichness.fillna(-1))
 
 crossings["AnnualFlowClass"] = classify_annual_flow(crossings.AnnualFlow)
 

@@ -1074,6 +1074,25 @@ df.loc[df.Cold.isnull() & (df.NHDPlusID != -1), "Cold"] = 0
 df["Cold"] = df.Cold.fillna(-1).astype("int8")
 
 
+### join in species richness flowline status
+richness_cols = {
+    "migratory_fish_richness": "MigratoryFishRichness",
+    "diadromous_fish_richness": "DiadromousFishRichness",
+    "sgcn_fish_richness": "SGCNFishRichness",
+}
+richness = (
+    pd.read_feather(
+        data_dir / "species/derived/usgs_fish_species_richness_flowlines.feather",
+        columns=["NHDPlusID"] + list(richness_cols.keys()),
+    )
+    .rename(columns=richness_cols)
+    .set_index("NHDPlusID")
+)
+df = df.join(richness, on="NHDPlusID")
+for col in richness_cols:
+    df[col] = df[col].fillna(-1).astype("int8")
+
+
 ################################################################################
 ### Fill remaining fields and export
 ################################################################################

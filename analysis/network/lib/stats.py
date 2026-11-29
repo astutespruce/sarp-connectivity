@@ -592,6 +592,9 @@ def calculate_upstream_mainstem_network_stats(network_flowlines):
         "altered",
         "intermittent",
         "sizeclass",
+        "migratory_fish_richness",
+        "diadromous_fish_richness",
+        "sgcn_fish_richness",
     }.union(EPA_CAUSE_TO_CODE.keys())
     missing = required_columns.difference(network_flowlines.column_names)
     if missing:
@@ -610,12 +613,16 @@ def calculate_upstream_mainstem_network_stats(network_flowlines):
         "um_perennial_unaltered_miles": pc.if_else(
             pc.or_(network_flowlines["intermittent"], network_flowlines["altered"]), 0, miles
         ),
+        "um_max_migratory_fish_richness": network_flowlines["migratory_fish_richness"],
+        "um_max_diadromous_fish_richness": network_flowlines["diadromous_fish_richness"],
+        "um_max_sgcn_fish_richness": network_flowlines["sgcn_fish_richness"],
         **{f"um_has_{col}": network_flowlines[col] for col in EPA_CAUSE_TO_CODE},
     }
 
     measure_cols = [c for c in flowline_stats if c.endswith("_miles")]
     presence_cols = [c for c in flowline_stats if c.startswith("um_has_")]
     distinct_cols = ["um_sizeclasses"]
+    max_cols = ["um_max_migratory_fish_richness", "um_max_diadromous_fish_richness", "um_max_sgcn_fish_richness"]
 
     network_stats = (
         pa.Table.from_pydict(flowline_stats)
@@ -624,12 +631,14 @@ def calculate_upstream_mainstem_network_stats(network_flowlines):
             [(col, "sum") for col in measure_cols]
             + [(col, "any") for col in presence_cols]
             + [(col, "count_distinct") for col in distinct_cols]
+            + [(col, "max") for col in max_cols]
         )
         .rename_columns(
             {
                 **{f"{col}_sum": col for col in measure_cols},
                 **{f"{col}_any": col for col in presence_cols},
                 **{f"{col}_count_distinct": col for col in distinct_cols},
+                **{f"{col}_max": col for col in max_cols},
             }
         )
         .combine_chunks()
@@ -677,6 +686,9 @@ def calculate_downstream_mainstem_network_stats(network_flowlines, focal_barrier
         "altered",
         "intermittent",
         "sizeclass",
+        "migratory_fish_richness",
+        "diadromous_fish_richness",
+        "sgcn_fish_richness",
     }.union(EPA_CAUSE_TO_CODE.keys())
     missing = required_columns.difference(network_flowlines.column_names)
     if missing:
@@ -694,20 +706,29 @@ def calculate_downstream_mainstem_network_stats(network_flowlines, focal_barrier
         "dm_free_intermittent_miles": pc.if_else(network_flowlines["intermittent"], free_miles, 0),
         "dm_free_altered_miles": pc.if_else(network_flowlines["altered"], free_miles, 0),
         "dm_free_unaltered_miles": pc.if_else(network_flowlines["altered"], 0, free_miles),
+        "dm_max_migratory_fish_richness": network_flowlines["migratory_fish_richness"],
+        "dm_max_diadromous_fish_richness": network_flowlines["diadromous_fish_richness"],
+        "dm_max_sgcn_fish_richness": network_flowlines["sgcn_fish_richness"],
         **{f"dm_has_{col}": network_flowlines[col] for col in EPA_CAUSE_TO_CODE},
     }
 
     measure_cols = [c for c in flowline_stats if c.endswith("_miles")]
     presence_cols = [c for c in flowline_stats if c.startswith("dm_has_")]
+    max_cols = ["dm_max_migratory_fish_richness", "dm_max_diadromous_fish_richness", "dm_max_sgcn_fish_richness"]
 
     network_stats = (
         pa.Table.from_pydict(flowline_stats)
         .group_by("networkID")
-        .aggregate([(col, "sum") for col in measure_cols] + [(col, "any") for col in presence_cols])
+        .aggregate(
+            [(col, "sum") for col in measure_cols]
+            + [(col, "any") for col in presence_cols]
+            + [(col, "max") for col in max_cols]
+        )
         .rename_columns(
             {
                 **{f"{col}_sum": col for col in measure_cols},
                 **{f"{col}_any": col for col in presence_cols},
+                **{f"{col}_max": col for col in max_cols},
             }
         )
         .combine_chunks()

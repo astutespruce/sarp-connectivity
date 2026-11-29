@@ -208,15 +208,15 @@ for huc2 in huc2s_present:
             on="NHDPlusID",
         )
         .join(
-            subset[["geometry", "buf"]].rename(columns={"geometry": "spp_line", "buf": "spp_buf"}),
+            subset[["geometry", "buf"]].rename(columns={"geometry": "coldwater_line", "buf": "coldwater_buf"}),
             on="ReachCode",
         )
     )
 
     # keep any NHD flowlines where both endpoints are in habitat and discard from
     # further processing
-    pairs["has_upstream"] = shapely.dwithin(pairs.nhd_upstream_pt, pairs.spp_line.values, ENDPOINT_TOLERANCE)
-    pairs["has_downstream"] = shapely.dwithin(pairs.nhd_downstream_pt, pairs.spp_line.values, ENDPOINT_TOLERANCE)
+    pairs["has_upstream"] = shapely.dwithin(pairs.nhd_upstream_pt, pairs.coldwater_line.values, ENDPOINT_TOLERANCE)
+    pairs["has_downstream"] = shapely.dwithin(pairs.nhd_downstream_pt, pairs.coldwater_line.values, ENDPOINT_TOLERANCE)
 
     tmp = pairs.groupby("NHDPlusID").agg(
         {
@@ -236,7 +236,7 @@ for huc2 in huc2s_present:
 
     # keep any flowlines that are sufficiently covered by buffer of habitat line and drop
     # them from further analysis and drop any where the overlap is too short
-    pairs["overlap"] = shapely.length(shapely.intersection(pairs.nhd_line.values, pairs.spp_buf.values))
+    pairs["overlap"] = shapely.length(shapely.intersection(pairs.nhd_line.values, pairs.coldwater_buf.values))
     pairs["overlap_ratio"] = pairs.overlap / pairs["length"]
 
     # keep any where there is a high degree of overlap across all coldwater lines

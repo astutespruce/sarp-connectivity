@@ -225,7 +225,7 @@ def load_flowlines(huc2s):
         .combine_chunks()
     )
 
-    # Cold water joins in NHDPlusID
+    # Cold water joins on NHDPlusID
     cold = (
         dataset(
             data_dir / "tnc_coldwater/derived/tnc_coldwater_flowlines.feather",
@@ -238,6 +238,16 @@ def load_flowlines(huc2s):
         .combine_chunks()
     )
     cold = cold.append_column("cold", pa.array(np.repeat([True], len(cold))))
+
+    # species rishness joins on NHDPlusID
+    richness = (
+        dataset(data_dir / "species/derived/usgs_fish_species_richness_flowlines.feather", format="feather")
+        .to_table(
+            filter=pc.field("HUC2").isin(huc2s),
+            columns=["NHDPlusID", "migratory_fish_richness", "diadromous_fish_richness", "sgcn_fish_richness"],
+        )
+        .combine_chunks()
+    )
 
     # Species habitat fields join on NHDPlusID
     habitat_dataset = dataset(data_dir / "species/derived/combined_species_habitat.feather", format="feather")
@@ -271,6 +281,7 @@ def load_flowlines(huc2s):
         flowlines.join(floodplain_stats, "NHDPlusID")
         .join(resilient, "NHDPlusID")
         .join(cold, "NHDPlusID")
+        .join(richness, "NHDPlusID")
         .join(habitat, "NHDPlusID")
         .join(environmental_justice, "NHDPlusID")
         .join(epa, "NHDPlusID")
@@ -831,6 +842,9 @@ def create_barrier_networks(
         "sizeclass",
         "TotDASqKm",
         "StreamOrder",
+        "migratory_fish_richness",
+        "diadromous_fish_richness",
+        "sgcn_fish_richness",
     ] + list(EPA_CAUSE_TO_CODE)
     mainstem_flowlines = (
         flowlines.select(mainstem_cols)
@@ -879,7 +893,6 @@ def create_barrier_networks(
         .aggregate([])
     )
 
-    # down_mainstem_networks_table = pa.Table.from_pandas(downstream_mainstem_networks.reset_index())
     downstream_mainstem_network_flowlines = mainstem_flowlines.join(
         downstream_mainstem_networks, "lineID", join_type="inner"
     ).combine_chunks()
@@ -1045,6 +1058,7 @@ def create_barrier_networks(
         {
             **{
                 c: c.replace("um_has_", "has_mainstem_upstream_")
+                .replace("um_max_", "max_mainstream_upstream_")
                 .replace("um_", "")
                 .replace("_miles", "_mainstem_upstream_miles")
                 .title()
@@ -1061,6 +1075,7 @@ def create_barrier_networks(
         downstream_mainstem_network_stats.rename_columns(
             {
                 c: c.replace("dm_has_", "has_mainstem_downstream_")
+                .replace("dm_max_", "max_mainstream_downstream_")
                 .replace("dm_", "")
                 .replace("_miles", "_mainstem_downstream_miles")
                 .title()

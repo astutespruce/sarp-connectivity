@@ -26,8 +26,7 @@ Data are processed using `analysis/prep/species/calculate_spp_stats.py`.
 
 ## Species habitat data
 
-IMPORTANT: species habitat data are assigned to "cleaned" NHD flowlines output
-by `analysis/prep/network/prepare_flowlines_waterbodies.py`.
+IMPORTANT: species habitat data are assigned to "raw" NHD flowlines.
 
 ### Eastern Brook Trout
 
@@ -147,3 +146,33 @@ The datasets above are combined together using
 brook trout to include the brook trout data from the Chesapeake dataset, and
 contains a boolean column per species and group (e.g., anadromous species from
 streamnet).
+
+## USGS Species Richness
+
+Species richness data were downloaded from [ScienceBase](https://www.sciencebase.gov/catalog/item/687a5eccd4be020457c7b092)
+(published 2/9/2026) on 11/25/2026 to `data/species/source/fluvial_fish_richness_metrics.gpkg`.
+
+These data were processed using `analysis/prep/species/prep_usgs_fish_species_richness.py`.
+
+These data were mapped from NHD medium resolution to high resolution roughly as follows:
+
+- fish species richness data were dissolved to contiguous lines of the same richness metrics (total richness, migratory richness, diadromous richness, SGCN richness)
+- all intersecting pairs of a 100m buffer around richness lines and NHD high resolution flowlines ("raw") were calculated
+- any pairs where both the upstream and downstream-most point of the NHD high resolution flowlines was within 5 meters of the species richness line and where there was only one matching species richness line, and where the flowline type was not a loop or canal (based on FType and GNIS_Name), were retained as matches
+- calculated the overlapping length and % of that length that overlaps between the NHD high resolution flowline and the buffer around each of its associated richness lines
+- calculated the total overlap between the NHD high resolution flowline and the buffer of all associated richness lines
+- retained only the pairs with the highest amount of overlap, so that there is only one associated species richness line per NHD high resolution flowline
+- retained matches where any of the following are true:
+  - the amount of overlap was >= 65%
+  - the amount of overlap was >= 50% and either the upstream or downstream-most points of the NHD high resolution flowline were within 100 meters of the species richness line
+  - the amount of total overlap across all buffers around species richness lines was >= 65%
+  - the amount of overlap was >= 40% and the overlap length was >= 500 meters
+
+Results were visually inspected in sample HUC2s.
+
+## Critical habitat
+
+Aquatic species critical habitat was downloaded on 11/28/2026 from [NMFS](https://noaa.maps.arcgis.com/home/item.html?id=f66c1e33f91d480db7d1b1c1336223c3#overview) (publish date 8/1/2025)
+to `data/species/source/NMFS_ESA_Critical_Habitat_20230505.gdb`
+and [USFWS](https://ecos.fws.gov/ecp/report/table/critical-habitat.html) (publish date 8/31/2026)
+to `data/species/source/crithab_all_layers/CRITHAB_POLY.shp`.
