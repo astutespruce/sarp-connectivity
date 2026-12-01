@@ -98,6 +98,8 @@ NETWORK_COLUMNS = [
     "MainstemNetworkMiles",
     "PerennialMainstemGainMiles",
     "PerennialMainstemNetworkMiles",
+    "MainstemUpstreamCriticalHabitat",
+    "MainstemDownstreamCriticalHabitat",
     # mainstem upstream / downstream richness
     "MaxMainstemUpstreamMigratoryFishRichness",
     "MaxMainstemUpstreamDiadromousFishRichness",
@@ -281,6 +283,11 @@ def get_network_results(df, network_type, state_ranks=False, huc8_ranks=False):
 
     for col in ("Landcover",):
         networks[col] = networks[col].astype("int8")
+
+    networks["MainstemUpstreamCriticalHabitatClass"] = networks.MainstemUpstreamCriticalHabitat.notnull().astype("int8")
+    networks["MainstemDownstreamCriticalHabitatClass"] = networks.MainstemDownstreamCriticalHabitat.notnull().astype(
+        "int8"
+    )
 
     # Consolidate upstream / downstream EPA impairments into codes
     # TODO: could probably use bit-packing for this if we can filter by this in UI

@@ -15,7 +15,7 @@ from analysis.lib.geometry.lines import merge_lines
 
 warnings.filterwarnings("ignore", message=f".*MultiLineString.*")
 
-SELECTION_TOLERANCE = 50  # meters; used to select flowlines that are near coldwater segments
+SELECTION_TOLERANCE = 100  # meters; used to select flowlines that are near coldwater segments
 ENDPOINT_TOLERANCE = 1  # meters; used to determine if endpoints are on coldwater segments
 MIN_LINE_LENGTH = 10  # meters
 # required amount of overlap required beween flowline and buffer around coldwater segments
@@ -234,7 +234,7 @@ for huc2 in huc2s_present:
     pairs = pairs.loc[~pairs.NHDPlusID.isin(keep_line_ids)].copy()
     print(f"keeping {len(keep_ids):,} NHD lines with endpoints that completely overlap coldwater")
 
-    # keep any flowlines that are sufficiently covered by buffer of habitat line and drop
+    # keep any flowlines that are sufficiently covered by buffer of coldwater line and drop
     # them from further analysis and drop any where the overlap is too short
     pairs["overlap"] = shapely.length(shapely.intersection(pairs.nhd_line.values, pairs.coldwater_buf.values))
     pairs["overlap_ratio"] = pairs.overlap / pairs["length"]
@@ -243,22 +243,18 @@ for huc2 in huc2s_present:
     total_overlap = pairs.groupby("NHDPlusID").agg({"overlap": "sum", "length": "first", "canal": "first"})
     total_overlap["overlap_ratio"] = total_overlap.overlap / total_overlap.length
 
-    drop_ids = total_overlap.loc[total_overlap.overlap < MIN_LINE_LENGTH].index.unique().values
-    print(f"dropping {len(drop_ids):,} NHD lines that barely overlap coldwater")
-
     # identify flowlines with a large amount of overlap and a small total difference
-    keep_ids = np.setdiff1d(
-        total_overlap.loc[
-            ((total_overlap.overlap_ratio >= MIN_OVERLAP_RATIO) & (total_overlap.length - total_overlap.overlap < 500))
-        ].index.unique(),
-        drop_ids,
-    )
+    keep_ids = total_overlap.loc[
+        (total_overlap.overlap_ratio >= MIN_OVERLAP_RATIO) & (total_overlap.overlap >= MIN_LINE_LENGTH)
+    ].index.unique()
 
     # filter out short segments with upstreams that are not in keep_ids; these
     # are short root points of incoming tribs that are not themselves included
     potential_fragments = pd.Series(
         total_overlap.loc[
-            (total_overlap.overlap_ratio >= MIN_OVERLAP_RATIO) & (total_overlap.length < 3 * SELECTION_TOLERANCE)
+            (total_overlap.overlap_ratio >= MIN_OVERLAP_RATIO)
+            & (total_overlap.length < 100)
+            & total_overlap.index.isin(flowlines.loc[flowlines.FType == 558].index.values)
         ].index.unique()
     )
 
@@ -278,8 +274,8 @@ for huc2 in huc2s_present:
         potential_fragments = pd.Series(np.setdiff1d(potential_fragments, drop_fragments))
 
     keep_line_ids = np.unique(np.concatenate([keep_line_ids, keep_ids]))
-    pairs = pairs.loc[~(pairs.NHDPlusID.isin(np.unique(np.concatenate([keep_line_ids, drop_ids]))))].reset_index()
-    print(f"keeping {len(keep_ids):,} NHD lines that mostly overlap habitat")
+    pairs = pairs.loc[~(pairs.NHDPlusID.isin(keep_line_ids))].reset_index()
+    print(f"keeping {len(keep_ids):,} NHD lines that mostly overlap coldwater")
 
     print(
         f"coldwater (medium resolution): {shapely.length(subset.geometry.values).sum() / 1000:,.1f} km; "

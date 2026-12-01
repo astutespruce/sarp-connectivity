@@ -95,8 +95,6 @@ for huc2 in huc2s_present:
     # re-aggregate to contiguous segments
     subset = merge_lines(df.loc[df.HUC2 == huc2].explode(), by=metric_cols).explode(ignore_index=True)
     subset["mr_length"] = subset.length
-
-    # try to aggregate by the attributes we care about here
     subset["buf"] = shapely.buffer(subset.geometry.values, SELECTION_TOLERANCE, cap_style="flat")
 
     # add upstream / downstream points

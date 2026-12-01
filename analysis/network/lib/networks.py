@@ -239,7 +239,7 @@ def load_flowlines(huc2s):
     )
     cold = cold.append_column("cold", pa.array(np.repeat([True], len(cold))))
 
-    # species rishness joins on NHDPlusID
+    # species richness joins on NHDPlusID
     richness = (
         dataset(data_dir / "species/derived/usgs_fish_species_richness_flowlines.feather", format="feather")
         .to_table(
@@ -1059,6 +1059,7 @@ def create_barrier_networks(
             **{
                 c: c.replace("um_has_", "has_mainstem_upstream_")
                 .replace("um_max_", "max_mainstream_upstream_")
+                .replace("um_critical_habitat", "mainstem_upstream_critical_habitat")
                 .replace("um_", "")
                 .replace("_miles", "_mainstem_upstream_miles")
                 .title()
@@ -1076,6 +1077,7 @@ def create_barrier_networks(
             {
                 c: c.replace("dm_has_", "has_mainstem_downstream_")
                 .replace("dm_max_", "max_mainstream_downstream_")
+                .replace("dm_critical_habitat", "mainstem_downstream_critical_habitat")
                 .replace("dm_", "")
                 .replace("_miles", "_mainstem_downstream_miles")
                 .title()

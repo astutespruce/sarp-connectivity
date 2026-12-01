@@ -71,6 +71,7 @@ from analysis.prep.barriers.lib.duplicates import (
     export_duplicate_areas,
     find_duplicates,
 )
+from analysis.prep.barriers.lib.flowline_joins import join_flowline_attributes
 from analysis.prep.barriers.lib.log import format_log
 from analysis.prep.barriers.lib.snap import (
     export_snap_dist_lines,
@@ -1159,34 +1160,8 @@ df.loc[df.AnnualFlow <= 0, "AnnualFlow"] = -1
 for field in ["AnnualVelocity", "AnnualFlow", "TotDASqKm"]:
     df[field] = df[field].fillna(-1).astype("float32")
 
-
-### join in cold water flowline status
-cold = pd.read_feather(
-    data_dir / "tnc_coldwater/derived/tnc_coldwater_flowlines.feather", columns=["NHDPlusID"]
-).set_index("NHDPlusID")
-cold["Cold"] = 1
-df = df.join(cold, on="NHDPlusID")
-df.loc[df.Cold.isnull() & (df.NHDPlusID != -1), "Cold"] = 0
-df["Cold"] = df.Cold.fillna(-1).astype("int8")
-
-
-### join in species richness flowline status
-richness_cols = {
-    "migratory_fish_richness": "MigratoryFishRichness",
-    "diadromous_fish_richness": "DiadromousFishRichness",
-    "sgcn_fish_richness": "SGCNFishRichness",
-}
-richness = (
-    pd.read_feather(
-        data_dir / "species/derived/usgs_fish_species_richness_flowlines.feather",
-        columns=["NHDPlusID"] + list(richness_cols.keys()),
-    )
-    .rename(columns=richness_cols)
-    .set_index("NHDPlusID")
-)
-df = df.join(richness, on="NHDPlusID")
-for col in richness_cols:
-    df[col] = df[col].fillna(-1).astype("int8")
+### Join attributes based on NHDPlusID
+df = join_flowline_attributes(df)
 
 
 print("dams on loops:\n", df.groupby("loop").size())

@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
+from pyarrow.dataset import dataset
 
 from analysis.constants import BARRIER_KINDS, EPA_CAUSE_TO_CODE, KM2_TO_ACRES, METERS_TO_MILES
 from analysis.lib.graph.speedups import DirectedGraph
@@ -556,12 +557,12 @@ def get_network_root(network):
 
     # load NHDPlusIDs for all flowlines that terminate in marine or Great Lakes
     root_nhd_ids = pc.unique(network_root["NHDPlusID"])
-    marine_ids = pa.dataset.dataset(data_dir / "nhd/clean/all_marine_flowlines.feather", format="feather").to_table(
+    marine_ids = dataset(data_dir / "nhd/clean/all_marine_flowlines.feather", format="feather").to_table(
         filter=pc.is_in(pc.field("NHDPlusID"), root_nhd_ids)
     )["NHDPlusID"]
-    great_lake_ids = pa.dataset.dataset(
-        data_dir / "nhd/clean/all_great_lakes_flowlines.feather", format="feather"
-    ).to_table(filter=pc.is_in(pc.field("NHDPlusID"), root_nhd_ids))["NHDPlusID"]
+    great_lake_ids = dataset(data_dir / "nhd/clean/all_great_lakes_flowlines.feather", format="feather").to_table(
+        filter=pc.is_in(pc.field("NHDPlusID"), root_nhd_ids)
+    )["NHDPlusID"]
 
     network_root = network_root.append_column("flows_to_ocean", pc.is_in(network_root["NHDPlusID"], marine_ids))
     network_root = network_root.append_column(
@@ -587,6 +588,7 @@ def calculate_upstream_mainstem_network_stats(network_flowlines):
 
     # validate incoming fields
     required_columns = {
+        "NHDPlusID",
         "networkID",
         "length",
         "altered",
@@ -659,6 +661,11 @@ def calculate_upstream_mainstem_network_stats(network_flowlines):
 
     network_stats = network_stats.append_column("um_pct_unaltered", pct_unaltered).combine_chunks()
 
+    critical_habitat = get_critical_habitat(network_flowlines).rename_columns(
+        {"critical_habitat": "um_critical_habitat"}
+    )
+    network_stats = network_stats.join(critical_habitat, "networkID").combine_chunks()
+
     return network_stats
 
 
@@ -680,6 +687,7 @@ def calculate_downstream_mainstem_network_stats(network_flowlines, focal_barrier
 
     # validate incoming fields
     required_columns = {
+        "NHDPlusID",
         "networkID",
         "length",
         "free_flowing",
@@ -742,9 +750,15 @@ def calculate_downstream_mainstem_network_stats(network_flowlines, focal_barrier
             schema = schema.set(i, pa.field(col, pa.float32()))
     network_stats = network_stats.cast(schema)
 
-    network_stats = network_stats.join(
-        focal_barrier_downstreams.select(["id", "networkID"]), "networkID"
-    ).combine_chunks()
+    critical_habitat = get_critical_habitat(network_flowlines).rename_columns(
+        {"critical_habitat": "dm_critical_habitat"}
+    )
+
+    network_stats = (
+        network_stats.join(focal_barrier_downstreams.select(["id", "networkID"]), "networkID")
+        .join(critical_habitat, "networkID")
+        .combine_chunks()
+    )
 
     return network_stats
 
@@ -994,3 +1008,48 @@ def calculate_downstream_linear_network_stats(
     )
 
     return results, nearest_upstream_barriers, downstream_focal_barriers.drop(["networkID"])
+
+
+def get_critical_habitat(network_flowlines):
+    """Load and aggregate critical habitat for each network.  Outputs a comma-delimited
+    list of unique species names per networkID where present.
+
+    Parameters
+    ----------
+    network_flowlines : pyarrow Table
+        must have networkID, NHDPlusID
+
+    Returns
+    -------
+    pyarrow Table
+    """
+    # validate incoming fields
+    required_columns = {"NHDPlusID", "networkID"}
+    missing = required_columns.difference(network_flowlines.column_names)
+    if missing:
+        raise ValueError(f"Missing required columns from flowline attributes table: {', '.join(missing)}")
+
+    # get comma-delimited list of critical habitat species per network
+    # critical habitat joins on NHDPlusID (one to many)
+    critical_habitat = (
+        dataset(data_dir / "species/derived/critical_habitat_flowlines.feather", format="feather")
+        .to_table(filter=pc.is_in(pc.field("NHDPlusID"), network_flowlines["NHDPlusID"]), columns=["NHDPlusID", "name"])
+        .rename_columns({"name": "critical_habitat"})
+        .combine_chunks()
+    )
+    critical_habitat = network_flowlines.select(["NHDPlusID", "networkID"]).join(
+        critical_habitat, "NHDPlusID", join_type="inner"
+    )
+    critical_habitat = (
+        critical_habitat.sort_by([("networkID", "ascending"), ("critical_habitat", "ascending")])
+        .group_by("networkID", use_threads=False)
+        .aggregate([("critical_habitat", "distinct")])
+    )
+    critical_habitat = pa.Table.from_pydict(
+        {
+            "networkID": critical_habitat["networkID"],
+            "critical_habitat": pc.binary_join(critical_habitat["critical_habitat_distinct"], ", "),
+        }
+    )
+
+    return critical_habitat

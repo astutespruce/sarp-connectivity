@@ -175,4 +175,44 @@ Results were visually inspected in sample HUC2s.
 Aquatic species critical habitat was downloaded on 11/28/2026 from [NMFS](https://noaa.maps.arcgis.com/home/item.html?id=f66c1e33f91d480db7d1b1c1336223c3#overview) (publish date 8/1/2025)
 to `data/species/source/NMFS_ESA_Critical_Habitat_20230505.gdb`
 and [USFWS](https://ecos.fws.gov/ecp/report/table/critical-habitat.html) (publish date 8/31/2026)
-to `data/species/source/crithab_all_layers/CRITHAB_POLY.shp`.
+to `data/species/source/crithab_all_layers/CRITHAB_POLY.shp`. The USFWS species
+list from the same page was saved to `ECOSphere USFWS Threatened  Endangered Species Active Critical Habitat Report.csv`.
+
+These data were processed using `analysis/prep/species/prep_critical_habitat.py`.
+
+### NMFS critical habitat lines
+
+Lines for diadromous species managed by NMFS (Acipenser medirostris, Acipenser oxyrinchus desotoi, Acipenser oxyrinchus oxyrinchus, Oncorhynchus keta, Oncorhynchus kisutch, Oncorhynchus mykiss, Oncorhynchus nerka, Oncorhynchus tshawytscha, Thaleichthys pacificus)
+were extracted from the NMFS dataset. These data were mapped to NHD high resolution flowlines as follows, for each species individually:
+
+- calculated all intersecting pairs of 100 meter buffers around critical habitat lines of a given species and NHD HR flowlines.
+- any NHD HR flowlines with a start and endpoint within 1 meter of critical habitat lines were retained as habitat.
+- calculated the length of overlap between NHD HR flowlines and the 100 meter buffers.
+- any flowlines with less than 10 meters of overlap were dropped.
+- any flowlines with >= 65% of their length in the buffer and at least 10 meters of overlap were considered for retention, subject to the following:
+- any artificial paths (FType 558) with >= 65% of their length in the buffer and shorter than 100 meters were marked as potential fragments (likely stubs from incoming tributaries that don't overlap). Iteratively identified any that did not connect to a tributary that would otherwise be included in the dataset. Any not dropped as fragments by this process were retained as habitat.
+- created downstream facing networks that bridged the gaps between flowlines extracted above because each species is diadromous and there needs to exist a route to the ocean. However, the critical habitat dataset includes intentional gaps due to differing land jurisdiction (e.g., DoD lands). To control for this, calculated the total amount of overlap between all lines within the paths in these gaps and a 200 meter buffer around critical habitat. Any flowlines associated with these paths where at least 50% of the total length of the path overlapped with the buffer were retained as habitat. This appears to have correctly excluded the intentional gaps while allowing extraction of flowlines in active river channels that are different between older hydrographies and NHD HR.
+
+### NMFS critical habitat polygons
+
+Polygons for diadromous species managed by NMFS (Acipenser medirostris, Oncorhynchus nerka, Oncorhynchus tshawytscha, Salmo salar) were extracted from the NMFS dataset. These data were mapped to NHD high resolution flowlines as follows, for each species individually:
+
+- calculated all intersecting pairs of critical habitat polygons of a given species and NHD HR flowlines.
+- any flowline with >= 65% overlap with the critical habitat polygons were retained as habitat
+
+### USFWS critical habitat polygons
+
+Polygons for species managed by USFWS were extracted from the USFWS dataset. Species
+names were edited to remove alias to older taxonomies.
+
+NOTE: Acipenser oxyrinchus desotoi is present in both NMFS and USFWS datasets, but is
+represented as linework by NMFS and polygons by USFWS. It was extracted from both
+and any flowlines that met criteria for extraction in either dataset were retained.
+
+NOTE: Salmo salar is present in both datasets, but has the same polgon boundary and
+thus no difference in flowlines extracted from either dataset.
+
+All fish and clams, and specific moving freshwater obligate reptiles, amphibians, snails, crustaceans, and insects were extracted. These data were mapped to NHD high resolution flowlines as follows, for each species individually:
+
+- calculated all intersecting pairs of critical habitat polygons of a given species and NHD HR flowlines.
+- any flowline with >= 65% overlap with the critical habitat polygons were retained as habitat

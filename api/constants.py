@@ -176,6 +176,7 @@ METRIC_FIELDS = [
     "UnalteredMainstemUpstreamMiles",
     "PerennialUnalteredMainstemUpstreamMiles",
     "PercentMainstemUnaltered",
+    "MainstreamUpstreamCriticalHabitat",
     "MaxMainstemUpstreamMigratoryFishRichness",
     "MaxMainstemUpstreamDiadromousFishRichness",
     "MaxMainstemUpstreamSGCNFishRichness",
@@ -187,6 +188,7 @@ METRIC_FIELDS = [
     "FreeIntermittentMainstemDownstreamMiles",
     "FreeAlteredMainstemDownstreamMiles",
     "FreeUnalteredMainstemDownstreamMiles",
+    "MainstreamDownstreamCriticalHabitat",
     "MaxMainstemDownstreamMigratoryFishRichness",
     "MaxMainstemDownstreamDiadromousFishRichness",
     "MaxMainstemDownstreamSGCNFishRichness",
@@ -396,6 +398,9 @@ FILTER_FIELDS = [
     "MainstemImpairment",
     "MainstemUpstreamImpairment",
     "MainstemDownstreamImpairment",
+    "CriticalHabitatClass",
+    "MainstemUpstreamCriticalHabitatClass",
+    "MainstemDownstreamCriticalHabitatClass",
 ]
 
 DAM_FILTER_FIELDS = FILTER_FIELDS + [
@@ -495,6 +500,7 @@ GENERAL_API_FIELDS2 = (
         "TESpp",
         "StateSGCNSpp",
         "RegionalSGCNSpp",
+        "CriticalHabitat",
         "MigratoryFishRichness",
         "DiadromousFishRichness",
         "SGCNFishRichness",
@@ -702,8 +708,12 @@ ROAD_CROSSING_CORE_FIELDS = (
         "TESpp",
         "StateSGCNSpp",
         "RegionalSGCNSpp",
-        "DiadromousHabitat",
+        "CriticalHabitat",
+        "MigratoryFishRichness",
+        "DiadromousFishRichness",
+        "SGCNFishRichness",
         "Trout",
+        "DiadromousHabitat",
         "OwnerType",
         "BarrierOwnerType",
         "ProtectedLand",
@@ -1494,8 +1504,9 @@ TNC_RESILIENCE_DOMAIN = {
 }
 
 COLDWATER_DOMAIN = {
-    0: "Stream reach does not include mapped cold water habitat",
-    1: "Stream reach includes mapped cold water habitat",
+    -1: "off network",
+    0: "stream reach does not include mapped cold water habitat",
+    1: "stream reach includes mapped cold water habitat (<18°C)",
 }
 
 TU_BROOK_TROUT_PORTFOLIO_TO_DOMAIN = {
@@ -1685,9 +1696,10 @@ FIELD_DEFINITIONS = {
     "TESpp": "Number of federally-listed threatened or endangered aquatic species, compiled from element occurrence data within the same subwatershed (HUC12) as the {type}. Note: rare species information is based on occurrences within the same subwatershed as the barrier.  These species may or may not be impacted by this {type}.  Information on rare species is very limited and comprehensive information has not been provided for all states at this time.",
     "StateSGCNSpp": "Number of state-listed Species of Greatest Conservation Need (SGCN), compiled from element occurrence data within the same subwatershed (HUC12) as the {type}.  Note: rare species information is based on occurrences within the same subwatershed as the {type}.  These species may or may not be impacted by this {type}.  Information on rare species is very limited and comprehensive information has not been provided for all states at this time.",
     "RegionalSGCNSpp": "Number of regionally-listed Species of Greatest Conservation Need (SGCN), compiled from element occurrence data within the same subwatershed (HUC12) as the {type}.  Note: rare species information is based on occurrences within the same subwatershed as the {type}.  These species may or may not be impacted by this {type}.  Information on rare species is very limited and comprehensive information has not been provided for all states at this time.",
-    "MigratoryFishRichness": "Count of migratory fish species that may be present on the stream reach where the {type} occurs, based on migratory species within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this project. 0 = no modeled species present; -1 = not available/not modeled.",
-    "DiadromousFishRichness": "Count of diadromous fish species that may be present on the stream reach where the {type} occurs, based on diadromous species within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this project. 0 = no modeled species present; -1 = not available/not modeled.",
-    "SGCNFishRichness": "Count of state Species of Greatest Conservation Need (SGCN) fish species that may be present on the stream reach where the {type} occurs, based on SGCN species identified at the state level within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this project. 0 = no modeled species present; -1 = not available/not modeled.",
+    "CriticalHabitat": "Species with critical habitat on or near the stream reach where the {type} occurs, based on critical habitat extracted from NOAA National Marine Fisheries Service and USFWS data and assigned to NHD high resolution flowlines.  These data should be treated as an approximation of critical habitat on or near the aquatic network and should not be interpreted according to the accurate legal extent of critical habitat for these species.",
+    "MigratoryFishRichness": "Count of migratory fish species that may be present on the stream reach where the {type} occurs, based on migratory species within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool. 0 = no modeled species present; -1 = not available/not modeled.",
+    "DiadromousFishRichness": "Count of diadromous fish species that may be present on the stream reach where the {type} occurs, based on diadromous species within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool. 0 = no modeled species present; -1 = not available/not modeled.",
+    "SGCNFishRichness": "Count of state Species of Greatest Conservation Need (SGCN) fish species that may be present on the stream reach where the {type} occurs, based on SGCN species identified at the state level within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool. 0 = no modeled species present; -1 = not available/not modeled.",
     "Trout": "Identifies one or more interior or eastern native trout species (Apache, brook, bull, cutthroat, Gila, lake, and redband) that are present within the same subwatershed (HUC12) as the {type} based on in available natural heritage data and other data sources.  Brook trout habitat data are currently under development for Wisconsin and Iowa and may be incomplete.  Note: absence means that occurrences were not present in the available natural heritage data and should not be interpreted as true absences.",
     "DiadromousHabitat": "Indicates if the {type} occurs on a stream reach associated with the habitat of one or more anadromous or catadromous species, based on multiple data sources.  Please see https://tool.aquaticbarriers.org/methods/habitat for more information.  -1 = not available.",
     "OwnerType": "Land ownership type. This information is derived from the USFS ownership parcels dataset and Protected Areas Database (PAD-US v4.1) to highlight ownership types of particular importance to partners; it may include areas managed by but not owned by certain federal entities.  Note: this does not include most private land.",
@@ -1703,7 +1715,7 @@ FIELD_DEFINITIONS = {
     "HasLinearDownstreamEJTribal": "Downstream linear network overlaps with a disadvantaged tribal community as defined by the Climate and Environmental Justice Screening tool.  See EJTribal for more information.  -1 = not available.",
     "NativeTerritories": "Native / indigenous people's territories as mapped by Native Land Digital (https://native-land.ca/",
     "Resilience": "The Nature Conservancy's freshwater resilience category of the watershed where the {type} occurs (v0.44).",
-    "Cold": "Identifies if the {type} occurs on a stream reach with mapped potentialcold water habitat.  Data are derived from StreamCat (Hill et al. 2016) reference condition mean summer stream water temperature corresponding to the coldest and cold water categories (<18°C) extracted by TNC as part of TNC's Freshwater Resilience project.  Data were mapped from NHD medium resolution flowlines to NHD high resolution flowlines for use in this tool.  Due to the methods, this underestimates coldwater habitat because NHD high resolution flowlines in landscape areas with coldwater habitat were not necessarily included in the medium resolution flowlines provided by StreamCat and thus not mapped as coldwater habitat here. 1 = occurs on cold water NHD high resolution flowline closely associated with cold water habitat in StreamCat, 0 = does not occur on a cold water flowline (note: includes NHD High Resolution flowlines not included in StreamCat that may occur in landscape areas of cold water habitat), -1 = not available.",
+    "Cold": "Identifies if the {type} occurs on a stream reach with mapped potential coldwater habitat.  Data are derived from StreamCat (Hill et al. 2016) reference condition mean summer stream water temperature corresponding to the coldest and cold water categories (<18°C) extracted by TNC as part of TNC's Freshwater Resilience project.  Data were mapped from NHD medium resolution flowlines to NHD high resolution flowlines for use in this tool.  Due to the methods, this underestimates coldwater habitat because NHD high resolution flowlines in landscape areas with coldwater habitat were not necessarily included in the medium resolution flowlines provided by StreamCat and thus not mapped as coldwater habitat here.",
     "BrookTroutPortfolio": "Eastern Brook Trout Conservation Portfolio category for the watershed where the {type} occurs, based on the most recent Brook Trout Conservation Portfolio dataset provided by Trout Unlimited (last updated 7/4/2022).  See https://www.tu.org/science/conservation-planning-and-assessment/conservation-portfolio/ for more information.",
     "FishHabitatPartnership": "Fish Habitat Partnerships working in the area where the {type} occurs.  See https://www.fishhabitat.org/the-partnerships for more information.",
     "Basin": "Name of the hydrologic basin (HUC6) where the {type} occurs.",
@@ -1774,6 +1786,7 @@ FIELD_DEFINITIONS = {
     "UnalteredMainstemUpstreamMiles": "number of unaltered miles in the upstream mainstem river network from this {type}, including miles in waterbodies.  See TotalMainstemUpstreamMiles for definition of mainstem and UnalteredUpstreamMiles for definition of unaltered reaches.  0 = no mainstem, -1 = not available.",
     "PerennialUnalteredMainstemUpstreamMiles": "number of unaltered perennial miles in the upstream mainstem river network from this {type}, including miles in waterbodies.  See TotalMainstemUpstreamMiles for definition of mainstem and PerennialUnalteredUpstreamMiles for definition of perennial unaltered reaches.   0 = no mainstem, -1 = not available.",
     "PercentMainstemUnaltered": "percent of the upstream mainstem river network length from this {type} that is not specifically identified in NHD or the National Wetlands Inventory as altered (canal / ditch, within a reservoir, or other channel alteration).  0 = no mainstem, -1 = not available.",
+    "MainstreamUpstreamCriticalHabitat": "Species with critical habitat on or near stream reachs in the upstream mainsteam river networkfor this {type}, based on critical habitat extracted from NOAA National Marine Fisheries Service and USFWS data and assigned to NHD high resolution flowlines.  These data should be treated as an approximation of critical habitat on or near the aquatic network and should not be interpreted according to the accurate legal extent of critical habitat for these species.",
     "MaxMainstemUpstreamMigratoryFishRichness": "maximum migratory fish species richness in the upstream mainstem river network from this {type}.  See MigratoryFishRichness for more information. 0 = no modeled species present; -1 = not available/not modeled.",
     "MaxMainstemUpstreamDiadromousFishRichness": "maximum diadromous fish species richness in the upstream mainstem river network from this {type}.  See DiadromousFishRichness for more information. 0 = no modeled species present; -1 = not available/not modeled.",
     "MaxMainstemUpstreamSGCNFishRichness": "maximum SGCN fish species richness in the upstream mainstem river network from this {type}.  See SGCNFishRichness for more information. 0 = no modeled species present; -1 = not available/not modeled.",
@@ -1785,6 +1798,7 @@ FIELD_DEFINITIONS = {
     "FreeIntermittentMainstemDownstreamMiles": "number of free-flowing ephemeral and intermittent miles in the downstream mainstem network.  Excludes miles altered reaches in waterbodies.  See IntermittentUpstreamMiles for definition of intermittent reaches. 0 = no mainstem, -1 = not available.",
     "FreeAlteredMainstemDownstreamMiles": "number of free-flowing altered miles in the downstream mainstem network from this {type}.  Excludes miles in altered reaches in waterbodies.  See AlteredUpstreamMiles for definition of altered reaches. 0 = no mainstem,  -1 = not available.",
     "FreeUnalteredMainstemDownstreamMiles": "number of free-flowing altered miles in the downstream mainstem network from this {type}.  Excludes miles in altered reaches in waterbodies.  See UnalteredUpstreamMiles for definition of unaltered reaches.  0 = no mainstem,  -1 = not available.",
+    "MainstreamDownstreamCriticalHabitat": "Species with critical habitat on or near stream reachs in the upstream mainsteam river networkfor this {type}, based on critical habitat extracted from NOAA National Marine Fisheries Service and USFWS data and assigned to NHD high resolution flowlines.  These data should be treated as an approximation of critical habitat on or near the aquatic network and should not be interpreted according to the accurate legal extent of critical habitat for these species.",
     "MaxMainstemDownstreamMigratoryFishRichness": "maximum migratory fish species richness in the downstream mainstem river network from this {type}.  See MigratoryFishRichness for more information.  -1 = not available.",
     "MaxMainstemDownstreamDiadromousFishRichness": "maximum diadromous fish species richness in the downstream mainstem river network from this {type}.  See DiadromousFishRichness for more information.  -1 = not available.",
     "MaxMainstemDownstreamSGCNFishRichness": "maximum SGCN fish species richness in the downstream mainstem river network from this {type}.  See SGCNFishRichness for more information.  -1 = not available.",

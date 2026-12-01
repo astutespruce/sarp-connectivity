@@ -21,6 +21,7 @@ from analysis.lib.arrow import map_values
 from analysis.lib.geometry.points import encode_hilbert
 from analysis.lib.io import read_arrow_tables
 from analysis.prep.barriers.lib.crossings import get_crossing_code, mark_duplicates
+from analysis.prep.barriers.lib.flowline_joins import join_flowline_attributes
 from analysis.prep.barriers.lib.snap import snap_to_flowlines
 from analysis.prep.barriers.lib.spatial_joins import add_spatial_joins
 from analysis.prep.species.lib.diadromous import get_diadromous_ids
@@ -732,36 +733,10 @@ for field in ["AnnualVelocity", "AnnualFlow", "TotDASqKm"]:
     df[field] = df[field].fillna(-1).astype("float32")
 
 
-### join in cold water flowline status
-cold = pd.read_feather(
-    data_dir / "tnc_coldwater/derived/tnc_coldwater_flowlines.feather", columns=["NHDPlusID"]
-).set_index("NHDPlusID")
-cold["Cold"] = 1
-df = df.join(cold, on="NHDPlusID")
-df.loc[df.Cold.isnull() & (df.NHDPlusID != -1), "Cold"] = 0
-df["Cold"] = df.Cold.fillna(-1).astype("int8")
-
-
-### join in species richness flowline status
-richness_cols = {
-    "migratory_fish_richness": "MigratoryFishRichness",
-    "diadromous_fish_richness": "DiadromousFishRichness",
-    "sgcn_fish_richness": "SGCNFishRichness",
-}
-richness = (
-    pd.read_feather(
-        data_dir / "species/derived/usgs_fish_species_richness_flowlines.feather",
-        columns=["NHDPlusID"] + list(richness_cols.keys()),
-    )
-    .rename(columns=richness_cols)
-    .set_index("NHDPlusID")
-)
-df = df.join(richness, on="NHDPlusID")
-for col in richness_cols:
-    df[col] = df[col].fillna(-1).astype("int8")
+### Join attributes based on NHDPlusID
+df = join_flowline_attributes(df)
 
 
 df.reset_index(drop=True).to_feather(src_dir / "road_crossings.feather")
-
 
 print(f"Done in {time() - start:.2f}")

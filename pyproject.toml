@@ -67,3 +67,6 @@ select = ["ERA001", "F401"]
 
 [tool.uv]
 package = true
+
+[tool.ty.analysis]
+replace-imports-with-any = ["pyarrow.compute"]

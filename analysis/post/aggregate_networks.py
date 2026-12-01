@@ -110,6 +110,10 @@ dams["CostClass"] = classify_cost(dams.CostMean.fillna(-1))
 dams["AnnualFlowClass"] = classify_annual_flow(dams.AnnualFlow)
 dams["FatalityClass"] = (dams.Fatality > 0).fillna(0).astype("uint8")
 
+dams["CriticalHabitatClass"] = np.int8(-1)
+dams.loc[dams.NHDPlusID != -1, "CriticalHabitatClass"] = np.int8(0)
+dams.loc[dams.CriticalHabitat.notnull(), "CriticalHabitatClass"] = np.int8(1)
+
 
 # export removed dams for separate API endpoint
 # NOTE: these don't have network stats for removed dams
@@ -234,8 +238,12 @@ small_barriers["DiadromousFishRichnessClass"] = classify_diadromous_species_rich
 )
 small_barriers["SGCNFishRichnessClass"] = classify_sgcn_species_richness(small_barriers.SGCNFishRichness.fillna(-1))
 
-
 small_barriers["AnnualFlowClass"] = classify_annual_flow(small_barriers.AnnualFlow)
+
+small_barriers["CriticalHabitatClass"] = np.int8(-1)
+small_barriers.loc[small_barriers.NHDPlusID != -1, "CriticalHabitatClass"] = np.int8(0)
+small_barriers.loc[small_barriers.CriticalHabitat.notnull(), "CriticalHabitatClass"] = np.int8(1)
+
 
 # NOTE: not calculating state ranks, per guidance from SARP
 # (not enough barriers to have appropriate ranks)
@@ -629,15 +637,10 @@ crossings["StreamOrderClass"] = classify_streamorder(crossings.StreamOrder)
 for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
     crossings[f"{col}Class"] = classify_spps(crossings[col])
 
-crossings["MigratoryFishRichnessClass"] = classify_migratory_species_richness(
-    crossings.MigratoryFishRichness.fillna(-1)
-)
-small_barriers["DiadromousFishRichnessClass"] = classify_diadromous_species_richness(
-    crossings.DiadromousFishRichness.fillna(-1)
-)
-crossings["SGCNFishRichnessClass"] = classify_sgcn_species_richness(crossings.SGCNFishRichness.fillna(-1))
-
 crossings["AnnualFlowClass"] = classify_annual_flow(crossings.AnnualFlow)
+
+# NOTE: crossings do not have all the same filter fields; see api/constants.py::ROAD_CROSSING_FILTER_FIELDS
+
 
 for col in ["Wilderness"]:
     crossings[col] = crossings[col].astype("uint8")
