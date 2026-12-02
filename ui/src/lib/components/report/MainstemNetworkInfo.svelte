@@ -71,6 +71,25 @@
 			? (100 * unalteredmainstemupstreammiles) / totalmainstemupstreammiles
 			: 0
 	)
+
+	const impairments = $derived.by(() => {
+		if (!(mainstemupstreamimpairment || mainstemdownstreamimpairment)) {
+			return null
+		}
+
+		const upstreamImpairmentsPresent = new Set(mainstemupstreamimpairment.split(','))
+		const downstreamImpairmentsPresent = new Set(mainstemdownstreamimpairment.split(','))
+		const impairmentsPresent = new Set([
+			...upstreamImpairmentsPresent,
+			...downstreamImpairmentsPresent
+		])
+
+		return [...impairmentsPresent].toSorted().map((code) => ({
+			label: EPA_CAUSE_CODES[code as keyof typeof EPA_CAUSE_CODES],
+			upstream: upstreamImpairmentsPresent.has(code),
+			downstream: downstreamImpairmentsPresent.has(code)
+		}))
+	})
 </script>
 
 <section>
@@ -171,26 +190,6 @@
 					{formatNumber(freeunalteredmainstemdownstreammiles, 2, true)}
 				</td>
 			</tr>
-
-			{#if mainstemupstreamimpairment || mainstemdownstreamimpairment}
-				<tr>
-					<td>
-						Water quality impairments
-						<br />
-						present:
-					</td>
-					<td>
-						{#each mainstemupstreamimpairment.split(',') as code (code)}
-							<div>{EPA_CAUSE_CODES[code as keyof typeof EPA_CAUSE_CODES]}</div>
-						{/each}
-					</td>
-					<td>
-						{#each mainstemdownstreamimpairment.split(',') as code (code)}
-							<div>{EPA_CAUSE_CODES[code as keyof typeof EPA_CAUSE_CODES]}</div>
-						{/each}
-					</td>
-				</tr>
-			{/if}
 		</tbody>
 	</table>
 
@@ -218,15 +217,46 @@
             All barriers removed prior to 2000 or where the year they were removed
             was unknown were lumped together for this analysis`
 			: null}.
+	</div>
 
-		{#if mainstemupstreamimpairment || mainstemdownstreamimpairment}
-			<br />
-			<br />
+	{#if impairments && impairments.length > 0}
+		<table cellpadding="0" cellspacing="0" class="mt-12">
+			<thead>
+				<tr>
+					<th>Water quality impairments present</th>
+					<th class="text-center">upstream network</th>
+					<th class="text-center">downstream network</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each impairments as { label, upstream, downstream }}
+					<tr>
+						<td>{label}</td>
+						<td class={cn('text-center', { 'text-muted-foreground/50': !upstream })}>
+							{#if upstream}
+								x
+							{:else}
+								-
+							{/if}
+						</td>
+						<td class={cn('text-center', { 'text-muted-foreground/50': !downstream })}>
+							{#if downstream}
+								x
+							{:else}
+								-
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+
+		<div class="text-xs text-muted-foreground mt-8">
 			Water quality impairments based on based on
 			<a href="https://www.epa.gov/waterdata/attains" target="_blank" rel="external">
 				EPA ATTAINS
 			</a>
 			water quality data within the mainstem network.
-		{/if}
-	</div>
+		</div>
+	{/if}
 </section>

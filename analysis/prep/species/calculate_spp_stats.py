@@ -305,6 +305,11 @@ df = (
     .reset_index()
 )
 
+# drop frog species identified by Kat via email 11/30/2026
+drop_spps = ["Rana draytonii", "Rana aurora", "Rana sierrae", "Rana muscosa"]
+df = df.loc[~df.SNAME.isin(drop_spps)].reset_index(drop=True)
+
+
 # DEBUG: use this to show the species that have mixed listing status and we don't (yet) override
 # for entry in sorted(
 #     df.loc[df.SNAME.isin(df.loc[df.federal].SNAME.unique()) & ~df.federal & ~df.SNAME.isin(federal_spp)].SNAME.unique()

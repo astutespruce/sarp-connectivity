@@ -110,10 +110,9 @@ dams["CostClass"] = classify_cost(dams.CostMean.fillna(-1))
 dams["AnnualFlowClass"] = classify_annual_flow(dams.AnnualFlow)
 dams["FatalityClass"] = (dams.Fatality > 0).fillna(0).astype("uint8")
 
-dams["CriticalHabitatClass"] = np.int8(-1)
-dams.loc[dams.NHDPlusID != -1, "CriticalHabitatClass"] = np.int8(0)
-dams.loc[dams.CriticalHabitat.notnull(), "CriticalHabitatClass"] = np.int8(1)
-
+dams["CriticalHabitatClass"] = np.uint8(0)
+dams.loc[dams.CriticalHabitat.notnull(), "CriticalHabitatClass"] = np.uint8(1)
+dams["CriticalHabitat"] = dams.CriticalHabitat.fillna("")
 
 # export removed dams for separate API endpoint
 # NOTE: these don't have network stats for removed dams
@@ -201,6 +200,9 @@ for col in [
     "County",
     "CongressionalDistrict",
     "StateWRA",
+    "CriticalHabitat",
+    "MainstemUpstreamCriticalHabitat",
+    "MainstemDownstreamCriticalHabitat",
 ]:
     tmp[col] = tmp[col].astype("category")
 
@@ -240,10 +242,9 @@ small_barriers["SGCNFishRichnessClass"] = classify_sgcn_species_richness(small_b
 
 small_barriers["AnnualFlowClass"] = classify_annual_flow(small_barriers.AnnualFlow)
 
-small_barriers["CriticalHabitatClass"] = np.int8(-1)
-small_barriers.loc[small_barriers.NHDPlusID != -1, "CriticalHabitatClass"] = np.int8(0)
-small_barriers.loc[small_barriers.CriticalHabitat.notnull(), "CriticalHabitatClass"] = np.int8(1)
-
+small_barriers["CriticalHabitatClass"] = np.uint8(0)
+small_barriers.loc[small_barriers.CriticalHabitat.notnull(), "CriticalHabitatClass"] = np.uint8(1)
+small_barriers["CriticalHabitat"] = small_barriers.CriticalHabitat.fillna("")
 
 # NOTE: not calculating state ranks, per guidance from SARP
 # (not enough barriers to have appropriate ranks)
@@ -321,6 +322,9 @@ for col in [
     "County",
     "CongressionalDistrict",
     "StateWRA",
+    "CriticalHabitat",
+    "MainstemUpstreamCriticalHabitat",
+    "MainstemDownstreamCriticalHabitat",
 ]:
     tmp[col] = tmp[col].astype("category")
 
@@ -495,6 +499,9 @@ for network_type in ["combined_barriers", "largefish_barriers", "smallfish_barri
         "County",
         "CongressionalDistrict",
         "StateWRA",
+        "CriticalHabitat",
+        "MainstemUpstreamCriticalHabitat",
+        "MainstemDownstreamCriticalHabitat",
     ]:
         tmp[col] = tmp[col].astype("category")
 
@@ -524,6 +531,9 @@ waterfalls = gp.read_feather(barriers_dir / "waterfalls.feather").set_index("id"
 waterfalls["NHDPlusID"] = waterfalls.NHDPlusID.astype("float64")
 
 waterfalls = waterfalls.loc[~(waterfalls.dropped | waterfalls.duplicate)].copy()
+
+waterfalls["CriticalHabitat"] = waterfalls.CriticalHabitat.fillna("")
+
 
 tmp = waterfalls.copy()
 tmp["BarrierType"] = "waterfalls"
@@ -604,6 +614,9 @@ for col in [
     "County",
     "CongressionalDistrict",
     "StateWRA",
+    "CriticalHabitat",
+    "MainstemUpstreamCriticalHabitat",
+    "MainstemDownstreamCriticalHabitat",
 ]:
     tmp[col] = tmp[col].astype("category")
 
@@ -644,6 +657,8 @@ crossings["AnnualFlowClass"] = classify_annual_flow(crossings.AnnualFlow)
 
 for col in ["Wilderness"]:
     crossings[col] = crossings[col].astype("uint8")
+
+crossings["CriticalHabitat"] = crossings.CriticalHabitat.fillna("")
 
 
 print("Saving crossings for tiles and API")

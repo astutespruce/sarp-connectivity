@@ -2,7 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 
 import sentry_sdk
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.requests import Request
 from fastapi.responses import Response
@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(version="1.0", root_path=API_ROOT_PATH, docs_url=False, redoc_url=False, lifespan=lifespan)
+app = FastAPI(version="1.0", docs_url=None, redoc_url=None, lifespan=lifespan)
 
 
 ### Setup middleware
@@ -74,11 +74,14 @@ app.add_middleware(
 
 
 ### Add the routes to the main app
-app.include_router(internal_router, prefix="/internal", include_in_schema=False)
-app.include_router(public_router, prefix="/public")
+router = APIRouter(prefix=API_ROOT_PATH)
+app.include_router(router)
+
+router.include_router(internal_router, prefix="/internal", include_in_schema=False)
+router.include_router(public_router, prefix="/public")
 
 
 # Add endpoints for downloading zip files in local development
 # NOTE: these do not have url path prefixes
 if PROVIDE_DOWNLOAD_ENDPOINTS:
-    app.include_router(dev_downloads_router, prefix="/downloads", include_in_schema=False)
+    router.include_router(dev_downloads_router, prefix="/downloads", include_in_schema=False)

@@ -306,7 +306,12 @@
 				.join(', ')}
 		{/if}
 
+		{#if mainstemupstreamimpairment && mainstemdownstreamimpairment}
+			<br /><br />
+		{/if}
+
 		{#if mainstemdownstreamimpairment}
+			downstream:
 			{mainstemdownstreamimpairment
 				.split(',')
 				.map((code: keyof typeof EPA_CAUSE_CODES) => EPA_CAUSE_CODES[code])

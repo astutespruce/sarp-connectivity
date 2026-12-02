@@ -1058,7 +1058,7 @@ def create_barrier_networks(
         {
             **{
                 c: c.replace("um_has_", "has_mainstem_upstream_")
-                .replace("um_max_", "max_mainstream_upstream_")
+                .replace("um_max_", "max_mainstem_upstream_")
                 .replace("um_critical_habitat", "mainstem_upstream_critical_habitat")
                 .replace("um_", "")
                 .replace("_miles", "_mainstem_upstream_miles")
@@ -1076,7 +1076,7 @@ def create_barrier_networks(
         downstream_mainstem_network_stats.rename_columns(
             {
                 c: c.replace("dm_has_", "has_mainstem_downstream_")
-                .replace("dm_max_", "max_mainstream_downstream_")
+                .replace("dm_max_", "max_mainstem_downstream_")
                 .replace("dm_critical_habitat", "mainstem_downstream_critical_habitat")
                 .replace("dm_", "")
                 .replace("_miles", "_mainstem_downstream_miles")

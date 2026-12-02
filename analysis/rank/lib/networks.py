@@ -103,10 +103,10 @@ NETWORK_COLUMNS = [
     # mainstem upstream / downstream richness
     "MaxMainstemUpstreamMigratoryFishRichness",
     "MaxMainstemUpstreamDiadromousFishRichness",
-    "MaxMainstemUpstreamSGCNFishRichness",
+    "MaxMainstemUpstreamSgcnFishRichness",
     "MaxMainstemDownstreamMigratoryFishRichness",
     "MaxMainstemDownstreamDiadromousFishRichness",
-    "MaxMainstemDownstreamSGCNFishRichness",
+    "MaxMainstemDownstreamSgcnFishRichness",
     # mainstem upstream / downstream EPA impairments (these will be consolidated into a single upstream field and downstream field)
     "HasMainstemUpstreamTemperature",
     "HasMainstemUpstreamCauseUnknownImpairedBiota",
@@ -193,7 +193,13 @@ def get_network_results(df, network_type, state_ranks=False, huc8_ranks=False):
             columns=NETWORK_COLUMNS,
             allow_missing_columns=True,
         )
-        .rename_columns({"HasDownstreamInvasiveBarrier": "InvasiveNetwork"})
+        .rename_columns(
+            {
+                "HasDownstreamInvasiveBarrier": "InvasiveNetwork",
+                "MaxMainstemUpstreamSgcnFishRichness": "MaxMainstemUpstreamSGCNFishRichness",
+                "MaxMainstemDownstreamSgcnFishRichness": "MaxMainstemDownstreamSGCNFishRichness",
+            }
+        )
         .to_pandas()
         .set_index("id")
     )
@@ -211,7 +217,7 @@ def get_network_results(df, network_type, state_ranks=False, huc8_ranks=False):
     networks["Ranked"] = networks.HasNetwork & (~networks.Unranked)
 
     # fill species habitat columns; some species are only available for some HUC2s
-    spp_cols = [c for c in networks.columns if "Habitat" in c]
+    spp_cols = [c for c in networks.columns if "Habitat" in c and "CriticalHabitat" not in c]
     for col in spp_cols:
         networks[col] = networks[col].fillna(0)
 
@@ -284,10 +290,9 @@ def get_network_results(df, network_type, state_ranks=False, huc8_ranks=False):
     for col in ("Landcover",):
         networks[col] = networks[col].astype("int8")
 
-    networks["MainstemUpstreamCriticalHabitatClass"] = networks.MainstemUpstreamCriticalHabitat.notnull().astype("int8")
-    networks["MainstemDownstreamCriticalHabitatClass"] = networks.MainstemDownstreamCriticalHabitat.notnull().astype(
-        "int8"
-    )
+    networks["MainstemCriticalHabitatClass"] = (
+        networks.MainstemUpstreamCriticalHabitat.notnull() | networks.MainstemDownstreamCriticalHabitat.notnull()
+    ).astype("uint8")
 
     # Consolidate upstream / downstream EPA impairments into codes
     # TODO: could probably use bit-packing for this if we can filter by this in UI
