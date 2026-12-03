@@ -65,3 +65,18 @@ export const truncate = (text: string, length: number) => {
 
 	return `${text.slice(0, length - 3)}...`
 }
+
+export const formatList = (items: string[]) => {
+	if (!(items && items.length > 0)) {
+		return ''
+	}
+	if (items.length == 1) {
+		return items[0]
+	}
+	if (items.length === 2) {
+		return `${items[0]} and ${items[1]}`
+	}
+	if (items.length > 2) {
+		return `${items.slice(0, items.length - 1).join(', ')}, and ${items[items.length - 1]}`
+	}
+}

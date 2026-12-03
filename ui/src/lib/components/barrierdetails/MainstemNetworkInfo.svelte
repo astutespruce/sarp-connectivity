@@ -26,7 +26,13 @@
 		flowstogreatlakes = 0,
 		totaldownstreamdams = 0,
 		totaldownstreamsmallbarriers = 0,
-		totaldownstreamwaterfalls = 0
+		totaldownstreamwaterfalls = 0,
+		mainstemupstreamcriticalhabitat = '',
+		mainstemdownstreamcriticalhabitat = '',
+		maxmainstemupstreammigratoryfishrichness = -1,
+		maxmainstemdownstreammigratoryfishrichness = -1,
+		maxmainstemupstreamsgcnfishrichness = -1,
+		maxmainstemdownstreamsgcnfishrichness = -1
 	} = $props()
 
 	const barrierTypeLabel = $derived(barrierTypeLabelSingular[barrierType as BarrierTypePlural])
@@ -278,6 +284,66 @@
 	{networkStatsNote}
 </div>
 
+<div>
+	<table cellpadding="0" cellspacing="0" class="mt-12">
+		<thead>
+			<tr>
+				<th>Modeled fish species richness</th>
+				<th>upstream</th>
+				<th>downstream</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>Max migratory species present</td>
+				<td>
+					{#if maxmainstemupstreammigratoryfishrichness >= 0}
+						{maxmainstemupstreammigratoryfishrichness}
+					{:else}
+						<span class="text-xs text-muted-foreground"> no data available </span>
+					{/if}
+				</td>
+				<td>
+					{#if maxmainstemdownstreammigratoryfishrichness >= 0}
+						{maxmainstemdownstreammigratoryfishrichness}
+					{:else}
+						<span class="text-xs text-muted-foreground"> no data available </span>
+					{/if}
+				</td>
+			</tr>
+			<tr>
+				<td>Max state-listed SGCN species present</td>
+				<td>
+					{#if maxmainstemupstreamsgcnfishrichness >= 0}
+						{maxmainstemupstreamsgcnfishrichness}
+					{:else}
+						<span class="text-xs text-muted-foreground"> no data available </span>
+					{/if}
+				</td>
+				<td>
+					{#if maxmainstemdownstreamsgcnfishrichness >= 0}
+						{maxmainstemdownstreamsgcnfishrichness}
+					{:else}
+						<span class="text-xs text-muted-foreground"> no data available </span>
+					{/if}
+				</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<ExpandableParagraph
+		snippet="Species richness is derived from modeled species presence assigned to NHDPlusHR flowlines..."
+		class="text-xs text-muted-foreground mt-2 mx-2"
+	>
+		Species richness is derived from fluvial fish richness metrics for stream reaches across the
+		conterminous U.S. (Weiferich et al. 2026) for migratory and state-listed SGCN species out of the
+		415 total species modeled. Metrics were mapped from NHD medium resolution flowlines to best
+		matching NHD high resolution flowlines for use in this tool. Many barriers occur on stream
+		reaches not included in the source data, including flowlines within many lakes and reservoirs
+		and high resolution flowlines that could not be matched to medium resolution source data.
+	</ExpandableParagraph>
+</div>
+
 {#if totalmainstemupstreammiles}
 	<Entry label="Percent of the upstream network in unaltered stream channels">
 		<b>{formatPercent(percentUnaltered)}%</b>
@@ -325,5 +391,32 @@
 			</a>
 			water quality data within the mainstem network.
 		</div>
+	</Entry>
+{/if}
+
+{#if mainstemupstreamcriticalhabitat || mainstemdownstreamcriticalhabitat}
+	<Entry label="Critical habitat present">
+		{#if mainstemupstreamcriticalhabitat}
+			upstream: {mainstemupstreamcriticalhabitat}
+		{/if}
+
+		{#if mainstemupstreamcriticalhabitat && mainstemdownstreamcriticalhabitat}
+			<br /><br />
+		{/if}
+
+		{#if mainstemdownstreamcriticalhabitat}
+			downstream: {mainstemdownstreamcriticalhabitat}
+		{/if}
+
+		<ExpandableParagraph
+			snippet="Identified based on mapping designated critical habitat to NHDPlusHR flowlines..."
+			class="text-xs text-muted-foreground mt-2"
+		>
+			Identified based on mapping designated critical habitat for Threatened and Endangered aquatic
+			animal species to NHDPlusHR flowlines and then aggregating presence of any critical habitat in
+			the upstream or downstream mainstem network. This should be interpreted as a reasonable
+			approximation of critical habitat but does not necessarily exactly match the designated legal
+			bounds of critical habitat, due to mapping to flowlines.
+		</ExpandableParagraph>
 	</Entry>
 {/if}

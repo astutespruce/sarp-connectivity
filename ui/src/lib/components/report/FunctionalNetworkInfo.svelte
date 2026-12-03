@@ -90,9 +90,9 @@
 
 			<div class="text-xs text-muted-foreground mt-2">
 				This {barrierTypeLabel} was snapped to a secondary channel within the aquatic network according
-				to the way that primary versus secondary channels are identified within the NHD High Resolution
-				Plus dataset. This {barrierTypeLabel} may need to be repositioned to occur on the primary channel
-				in order to be included within the connectivity analysis. Please
+				to the way that primary versus secondary channels are identified within the NHDPlusHR dataset.
+				This {barrierTypeLabel} may need to be repositioned to occur on the primary channel in order
+				to be included within the connectivity analysis. Please
 				<a
 					href={`mailto:${CONTACT_EMAIL}?subject=Problem with National Aquatic Barrier Inventory for ${barrierTypeLabel}: ${sarpid} (data version: ${dataVersion})&body=I found the following problem with the SARP Inventory for this barrier:`}
 					target="_blank"

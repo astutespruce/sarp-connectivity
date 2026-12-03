@@ -23,7 +23,13 @@
 		flowstogreatlakes,
 		totaldownstreamdams,
 		totaldownstreamsmallbarriers,
-		totaldownstreamwaterfalls
+		totaldownstreamwaterfalls,
+		mainstemupstreamcriticalhabitat = '',
+		mainstemdownstreamcriticalhabitat = '',
+		maxmainstemupstreammigratoryfishrichness = -1,
+		maxmainstemdownstreammigratoryfishrichness = -1,
+		maxmainstemupstreamsgcnfishrichness = -1,
+		maxmainstemdownstreamsgcnfishrichness = -1
 	} = $props()
 
 	const barrierTypeLabel = $derived(barrierTypeLabelSingular[barrierType as BarrierTypePlural])
@@ -90,6 +96,28 @@
 			downstream: downstreamImpairmentsPresent.has(code)
 		}))
 	})
+
+	const criticalHabitat = $derived.by(() => {
+		if (!(mainstemupstreamcriticalhabitat || mainstemdownstreamcriticalhabitat)) {
+			return null
+		}
+
+		const upstreamHabPresent = new Set(
+			mainstemupstreamcriticalhabitat.split(',').map((species: string) => species.trim())
+		)
+		const downstreamHabPresent = new Set(
+			mainstemdownstreamcriticalhabitat.split(',').map((species: string) => species.trim())
+		)
+		const habPresent = new Set([...upstreamHabPresent, ...downstreamHabPresent])
+
+		return [...habPresent].toSorted().map((species) => ({
+			label: species,
+			upstream: upstreamHabPresent.has(species),
+			downstream: downstreamHabPresent.has(species)
+		}))
+	})
+
+	const speciesRichness = $derived.by(() => {})
 </script>
 
 <section>
@@ -193,17 +221,17 @@
 		</tbody>
 	</table>
 
-	<div class="text-xs text-muted-foreground mt-8">
+	<div class="text-xs text-muted-foreground mt-2">
+		Note:
 		{#if alwaysUseUpstream}
-			Note: upstream miles are used because the downstream network flows into the {flowstogreatlakes ===
-			1
+			upstream miles are used because the downstream network flows into the {flowstogreatlakes === 1
 				? 'Great Lakes'
-				: 'ocean'} and there are no barriers downstream.
-			<br />
-			<br />
+				: 'ocean'} and there are no barriers downstream. Statistics
+		{:else}
+			statistics
 		{/if}
 
-		Note: Statistics are based on aquatic networks cut by
+		are based on aquatic networks cut by
 		{networkType === 'dams'
 			? 'waterfalls and dams'
 			: 'waterfalls, dams, and surveyed road/stream crossings'}{networkType === 'largefish_barriers'
@@ -251,7 +279,7 @@
 			</tbody>
 		</table>
 
-		<div class="text-xs text-muted-foreground mt-8">
+		<div class="text-xs text-muted-foreground mt-2">
 			Water quality impairments based on based on
 			<a href="https://www.epa.gov/waterdata/attains" target="_blank" rel="external">
 				EPA ATTAINS
@@ -259,4 +287,103 @@
 			water quality data within the mainstem network.
 		</div>
 	{/if}
+
+	{#if criticalHabitat && criticalHabitat.length > 0}
+		<table cellpadding="0" cellspacing="0" class="mt-12">
+			<thead>
+				<tr>
+					<th>Critical habitat present</th>
+					<th class="text-center">upstream network</th>
+					<th class="text-center">downstream network</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each criticalHabitat as { label, upstream, downstream }}
+					<tr>
+						<td>{label}</td>
+						<td class={cn('text-center', { 'text-muted-foreground/50': !upstream })}>
+							{#if upstream}
+								x
+							{:else}
+								-
+							{/if}
+						</td>
+						<td class={cn('text-center', { 'text-muted-foreground/50': !downstream })}>
+							{#if downstream}
+								x
+							{:else}
+								-
+							{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+
+		<div class="text-xs text-muted-foreground mt-2">
+			Critical habitat is based on mapping designated critical habitat for Threatened and Endangered
+			aquatic animal species to NHDPlusHR flowlines and then aggregating presence of any critical
+			habitat in the upstream or downstream mainstem network. This should be interpreted as a
+			reasonable approximation of critical habitat but does not necessarily exactly match the
+			designated legal bounds of critical habitat, due to mapping to flowlines.
+		</div>
+	{/if}
+
+	<table cellpadding="0" cellspacing="0" class="mt-12">
+		<thead>
+			<tr>
+				<th>Modeled fish species richness</th>
+				<th>upstream network</th>
+				<th>downstream network</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>Max migratory species present</td>
+				<td>
+					{#if maxmainstemupstreammigratoryfishrichness >= 0}
+						{maxmainstemupstreammigratoryfishrichness}
+					{:else}
+						<span class="text-xs text-muted-foreground"> no data available </span>
+					{/if}
+				</td>
+				<td>
+					{#if maxmainstemdownstreammigratoryfishrichness >= 0}
+						{maxmainstemdownstreammigratoryfishrichness}
+					{:else}
+						<span class="text-xs text-muted-foreground"> no data available </span>
+					{/if}
+				</td>
+			</tr>
+			<tr>
+				<td>Max state-listed SGCN fish species present</td>
+				<td>
+					{#if maxmainstemupstreamsgcnfishrichness >= 0}
+						{maxmainstemupstreamsgcnfishrichness}
+					{:else}
+						<span class="text-xs text-muted-foreground"> no data available </span>
+					{/if}
+				</td>
+				<td>
+					{#if maxmainstemdownstreamsgcnfishrichness >= 0}
+						{maxmainstemdownstreamsgcnfishrichness}
+					{:else}
+						<span class="text-xs text-muted-foreground"> no data available </span>
+					{/if}
+				</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<div class="text-xs text-muted-foreground mt-2">
+		Species richness is derived from fluvial fish richness metrics for stream reaches across the
+		conterminous U.S. (Weiferich et al. 2026) for migratory and state-listed SGCN species out of the
+		415 total species modeled. Richess metrics were mapped from NHD medium resolution flowlines to
+		best matching NHD high resolution flowlines for use in this tool. The maximum richness is the
+		highest number of modeled species present on any single one of the flowlines in the upstream or
+		downstream mainstem; it is not a measure of the total number of modeled unique species present
+		for the network. Many barriers occur on stream reaches not included in the source data,
+		including flowlines within many lakes and reservoirs and high resolution flowlines that could
+		not be matched to medium resolution source data.
+	</div>
 </section>

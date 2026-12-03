@@ -11,7 +11,7 @@
 </script>
 
 <section>
-	<h2>Species habitat information for this network</h2>
+	<h2>Species habitat information for this functional network</h2>
 
 	<table cellpadding="0" cellspacing="0" class="mt-4">
 		<thead>
@@ -50,21 +50,4 @@
 			{/each}
 		</tbody>
 	</table>
-
-	{#if diadromoushabitat === 1}
-		<div class="text-sm mt-8">
-			This {barrierTypeLabelSingular[barrierType as BarrierTypePlural]} is located on a reach with anadromous
-			/ catadromous species habitat.
-		</div>
-
-		<div class="text-xs text-muted-foreground mt-8">
-			Note: instream habitat is estimated from data provided by regional partners ({sources}) and
-			assigned to NHDPlusHR flowlines; these estimates do not fully account for elevation gradients
-			or other natural barriers that may have been present in the source data. Habitat data are
-			limited to available data sources and are not comprehensive and do not fully capture all
-			current or potential habitat for a given species or group across its range. For more
-			information, please see the
-			<a href={resolve('/methods/habitat/', {})}>analysis methods</a>.
-		</div>
-	{/if}
 </section>

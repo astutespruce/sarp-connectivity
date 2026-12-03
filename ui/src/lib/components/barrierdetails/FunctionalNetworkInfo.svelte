@@ -308,9 +308,9 @@
 		{formatPercent(percentresilient)}%
 	</Entry>
 
-	<!-- <Entry label="Percent of the upstream network in coldwater habitat watersheds">
+	<Entry label="Percent of the upstream network with mapped coldwater habitat">
 		{formatPercent(percentcold)}%
-	</Entry> -->
+	</Entry>
 {/if}
 
 <Entry

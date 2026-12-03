@@ -244,7 +244,7 @@ def load_flowlines(huc2s):
         dataset(data_dir / "species/derived/usgs_fish_species_richness_flowlines.feather", format="feather")
         .to_table(
             filter=pc.field("HUC2").isin(huc2s),
-            columns=["NHDPlusID", "migratory_fish_richness", "diadromous_fish_richness", "sgcn_fish_richness"],
+            columns=["NHDPlusID", "migratory_fish_richness", "sgcn_fish_richness"],
         )
         .combine_chunks()
     )
@@ -843,7 +843,6 @@ def create_barrier_networks(
         "TotDASqKm",
         "StreamOrder",
         "migratory_fish_richness",
-        "diadromous_fish_richness",
         "sgcn_fish_richness",
     ] + list(EPA_CAUSE_TO_CODE)
     mainstem_flowlines = (

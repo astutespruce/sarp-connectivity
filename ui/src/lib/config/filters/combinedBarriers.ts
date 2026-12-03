@@ -48,7 +48,10 @@ import {
 	EPA_CAUSE_CODES,
 	LICENSE_EXPIRATION,
 	EMERGENCY_ACTION_PLAN,
-	NACC_PROTOCOL
+	NACC_PROTOCOL,
+	CRITICAL_HABITAT,
+	MIGRATORY_FISH_RICHNESS,
+	SGCN_FISH_RICHNESS
 } from '#lib/config/constants.js'
 import { getEntries, hasDiadromousData } from './common'
 
@@ -139,6 +142,20 @@ export const combinedBarriers = [
 				sort: false,
 				help: 'Wilderness areas are extracted from the Protected Areas Database of the U.S. (v4).',
 				...getEntries(BOOLEAN_FIELD)
+			},
+			{
+				field: 'criticalhabitatclass',
+				title: 'On or near designated critical habitat',
+				sort: false,
+				help: 'Based on mapping designated critical habitat for Threatened and Endangered aquatic animal species to NHDPlusHR flowlines.  This should be interpreted as a reasonable approximation of critical habitat but does not necessarily exactly match the designated legal bounds of critical habitat, due to mapping to flowlines.',
+				...getEntries(CRITICAL_HABITAT)
+			},
+			{
+				field: 'mainstemcriticalhabitatclass',
+				title: 'Designated critical habitat on or near the upstream or downstream mainstem network',
+				sort: false,
+				help: 'Based on mapping designated critical habitat for Threatened and Endangered aquatic animal species to NHDPlusHR flowlines and then aggregating presence of any critical habitat in the upstream or downstream mainstem network.  This should be interpreted as a reasonable approximation of critical habitat but does not necessarily exactly match the designated legal bounds of critical habitat, due to mapping to flowlines.',
+				...getEntries(CRITICAL_HABITAT)
 			}
 		]
 	},
@@ -561,6 +578,30 @@ export const combinedBarriers = [
 				isArray: true,
 				labels: Object.values(SALMONID_ESU),
 				values: Object.keys(SALMONID_ESU)
+			}
+		]
+	},
+	{
+		id: 'speciesrichness',
+		title: 'Modeled fish species richness',
+		filters: [
+			{
+				field: 'migratoryfishrichnessclass',
+				title: 'Number of migratory species on this stream reach',
+				help: 'Species richness is derived from migratory fish species included in the fluvial fish richness metrics for stream reaches across the conterminous U.S. dataset (Weiferich et al. 2026). Metrics were mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool.  Many barriers occur on stream reaches not included in the source data, including flowlines within many lakes and reservoirs and high resolution flowlines that could not be matched to medium resolution source data.',
+				sort: false,
+				hideMissingValues: false,
+				hideIfEmpty: true,
+				...getEntries(MIGRATORY_FISH_RICHNESS)
+			},
+			{
+				field: 'sgcnfishrichnessclass',
+				title: 'Number of state-listed SGCN species on this stream reach',
+				help: 'Species richness is derived from state-listed SGCN species included in the fluvial fish richness metrics for stream reaches across the conterminous U.S. dataset (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool. Metrics were mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool.  Many barriers occur on stream reaches not included in the source data, including flowlines within many lakes and reservoirs and high resolution flowlines that could not be matched to medium resolution source data.',
+				sort: false,
+				hideMissingValues: false,
+				hideIfEmpty: true,
+				...getEntries(SGCN_FISH_RICHNESS)
 			}
 		]
 	}

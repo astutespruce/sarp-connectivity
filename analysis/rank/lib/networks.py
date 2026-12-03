@@ -102,10 +102,8 @@ NETWORK_COLUMNS = [
     "MainstemDownstreamCriticalHabitat",
     # mainstem upstream / downstream richness
     "MaxMainstemUpstreamMigratoryFishRichness",
-    "MaxMainstemUpstreamDiadromousFishRichness",
     "MaxMainstemUpstreamSgcnFishRichness",
     "MaxMainstemDownstreamMigratoryFishRichness",
-    "MaxMainstemDownstreamDiadromousFishRichness",
     "MaxMainstemDownstreamSgcnFishRichness",
     # mainstem upstream / downstream EPA impairments (these will be consolidated into a single upstream field and downstream field)
     "HasMainstemUpstreamTemperature",

@@ -15,7 +15,6 @@ from analysis.lib.util import append, get_signed_dtype
 from analysis.rank.lib.metrics import (
     classify_annual_flow,
     classify_cost,
-    classify_diadromous_species_richness,
     classify_migratory_species_richness,
     classify_sgcn_species_richness,
     classify_spps,
@@ -103,7 +102,6 @@ for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
     dams[f"{col}Class"] = classify_spps(dams[col])
 
 dams["MigratoryFishRichnessClass"] = classify_migratory_species_richness(dams.MigratoryFishRichness.fillna(-1))
-dams["DiadromousFishRichnessClass"] = classify_diadromous_species_richness(dams.DiadromousFishRichness.fillna(-1))
 dams["SGCNFishRichnessClass"] = classify_sgcn_species_richness(dams.SGCNFishRichness.fillna(-1))
 
 dams["CostClass"] = classify_cost(dams.CostMean.fillna(-1))
@@ -234,9 +232,6 @@ for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
 
 small_barriers["MigratoryFishRichnessClass"] = classify_migratory_species_richness(
     small_barriers.MigratoryFishRichness.fillna(-1)
-)
-small_barriers["DiadromousFishRichnessClass"] = classify_diadromous_species_richness(
-    small_barriers.DiadromousFishRichness.fillna(-1)
 )
 small_barriers["SGCNFishRichnessClass"] = classify_sgcn_species_richness(small_barriers.SGCNFishRichness.fillna(-1))
 

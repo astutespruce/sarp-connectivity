@@ -140,13 +140,6 @@ def classify_migratory_species_richness(series):
     return np.asarray(pd.cut(series, bins, right=False, labels=np.arange(0, len(bins) - 1))).astype("int8")
 
 
-def classify_diadromous_species_richness(series):
-    """Classify into bins for -1, 0, 1-5, >=6; output value 0 is reserved for nodata"""
-    bins = [-1, 0, 1, 6, 1000]
-
-    return np.asarray(pd.cut(series, bins, right=False, labels=np.arange(0, len(bins) - 1))).astype("int8")
-
-
 def classify_sgcn_species_richness(series):
     """Classify into bins for -1, 0, 1-5, 6-10, 11-15, >=16; output value 0 is reserved for nodata"""
     bins = [-1, 0, 1, 6, 11, 16, 1000]

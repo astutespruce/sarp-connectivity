@@ -18,6 +18,7 @@
 	import MarineConnectivity from './MarineConnectivity.svelte'
 	import Scores from './Scores.svelte'
 	import SpeciesHabitat from './SpeciesHabitat.svelte'
+	import SpeciesStreamReachInfo from './SpeciesStreamReachInfo.svelte'
 	import SpeciesWatershedPresence from './SpeciesWatershedPresence.svelte'
 	import SurveyPhotos from './SurveyPhotos.svelte'
 
@@ -56,26 +57,30 @@
 
 	<LandscapeContext {...data} />
 
-	<FunctionalNetworkInfo {...data} />
+	{#if !data.removed && data.feasibilityclass > 0 && data.feasibilityclass <= 10}
+		<Feasibility {...data} />
+	{/if}
 
 	{#if data.ranked && ((data.networkType === 'dams' && data.state_ncwc_tier !== -1) || data.huc8_ncwc_tier !== -1)}
 		<Scores {networkType} {...data} />
 	{/if}
 
-	{#if !data.removed && data.feasibilityclass > 0 && data.feasibilityclass <= 10}
-		<Feasibility {...data} />
-	{/if}
+	<FunctionalNetworkInfo {...data} />
 
-	{#if data.hasnetwork && data.habitat && data.habitat.length > 0}
-		<SpeciesHabitat {...data} />
-	{/if}
+	{#if data.hasnetwork}
+		{#if data.totalmainstemupstreammiles > 0}
+			<MainstemNetworkInfo {networkType} {...data} />
+		{/if}
 
-	{#if data.hasnetwork && data.flowstoocean && data.milestooutlet < 500}
-		<MarineConnectivity {...data} />
-	{/if}
+		{#if data.flowstoocean && data.milestooutlet < 500}
+			<MarineConnectivity {...data} />
+		{/if}
 
-	{#if data.hasnetwork && data.totalmainstemupstreammiles > 0}
-		<MainstemNetworkInfo {networkType} {...data} />
+		<SpeciesStreamReachInfo {...data} />
+
+		{#if data.habitat && data.habitat.length > 0}
+			<SpeciesHabitat {...data} />
+		{/if}
 	{/if}
 
 	<SpeciesWatershedPresence {...data} />

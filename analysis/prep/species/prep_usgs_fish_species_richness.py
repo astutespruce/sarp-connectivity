@@ -22,13 +22,7 @@ out_dir = data_dir / "species/derived"
 
 
 flowline_cols = ["geometry", "NHDPlusID", "HUC4", "length", "loop", "FType", "FCode", "GNIS_Name"]
-metric_cols = [
-    "total",
-    "total_fish_richness",
-    "migratory_fish_richness",
-    "diadromous_fish_richness",
-    "sgcn_fish_richness",
-]
+metric_cols = ["total", "total_fish_richness", "migratory_fish_richness", "sgcn_fish_richness"]
 
 
 df = read_dataframe(
@@ -40,7 +34,6 @@ df = read_dataframe(
         "total_fish_modeled",
         "all_modeled_species_richness",
         "migratory_any_migratory_richness",
-        "migratory_diadromous_richness",
         "sgcn_richness",
     ],
     use_arrow=True,
@@ -51,7 +44,6 @@ df = read_dataframe(
         "total_fish_modeled": "total",
         "all_modeled_species_richness": "total_fish_richness",
         "migratory_any_migratory_richness": "migratory_fish_richness",
-        "migratory_diadromous_richness": "diadromous_fish_richness",
         "sgcn_richness": "sgcn_fish_richness",
     }
 )
@@ -238,7 +230,6 @@ out = out.rename(
     columns={
         "total": "total_fish_richness",
         "migratory": "migratory_fish_richness",
-        "diadromous": "diadromous_fish_richness",
         "sgcn": "sgcn_fish_richness",
     }
 )

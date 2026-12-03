@@ -1170,6 +1170,12 @@ export const DIADROMOUS_HABITAT = {
 	1: 'yes'
 }
 
+export const CRITICAL_HABITAT = {
+	// 0: "off network", // filtered out
+	0: 'no',
+	1: 'yes'
+}
+
 // barrier passability
 export const PASSABILITY = {
 	0: 'unknown',
@@ -1756,6 +1762,27 @@ export const YEAR_SURVEYED_BINS = {
 	8: '2024',
 	9: '2025',
 	10: '2026'
+}
+
+export const MIGRATORY_FISH_RICHNESS = {
+	// NOTE: 0 includes off network but those are not included in filters
+	0: 'no data available',
+	1: '0',
+	2: '1-5 species',
+	3: '6-10 species',
+	4: '11-15 species',
+	5: '16-25 species',
+	6: '≥ 26 species'
+}
+
+export const SGCN_FISH_RICHNESS = {
+	// NOTE: 0 includes off network but those are not included in filters
+	0: 'no data available',
+	1: '0',
+	2: '1-5 species',
+	3: '6-10 species',
+	4: '11-15 species',
+	5: '≥ 16 species'
 }
 
 type SPECIES_HABITAT_FIELD = {

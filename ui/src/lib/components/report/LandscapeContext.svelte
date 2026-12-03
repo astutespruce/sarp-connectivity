@@ -2,14 +2,14 @@
 	import {
 		FISH_HABITAT_PARTNERSHIPS,
 		STATES,
-		// TNC_COLDWATER_STATUS,
+		COLDWATER_STATUS,
 		TNC_RESILIENCE,
 		TU_BROOK_TROUT_PORTFOLIO
 	} from '#lib/config/constants.js'
 
 	const {
 		brooktroutportfolio,
-		// cold,  TEMP: to be updated with new data source
+		cold,
 		congressionaldistrict,
 		ejtract,
 		ejtribal,
@@ -23,16 +23,21 @@
 	<h2>Landscape context</h2>
 
 	<div class="report-entries">
-		<!-- {#if cold}
+		{#if cold}
 			<div>
-				Ability of the watershed to maintain cold water habitat:
-				{TNC_COLDWATER_STATUS[cold as keyof typeof TNC_COLDWATER_STATUS]}
+				{COLDWATER_STATUS[cold as keyof typeof COLDWATER_STATUS]}
 				<div class="text-xs text-muted-foreground leading-tight mt-1">
-					based on The Nature Conservancy's cold water temperature score where this barrier occurs
-					(TNC; March 2024).
+					Based on potential coldwater habitat derived from StreamCat (Hill et al. 2016) reference
+					condition mean summer stream water temperature corresponding to the coldest and cold water
+					categories (&lt;18°C) extracted by TNC as part of TNC's Freshwater Resilience project, and
+					mapped from NHD medium resolution to high resolution flowlines for use in this tool. Due
+					to the methods, this underestimates coldwater habitat because NHD high resolution
+					flowlines in landscape areas with coldwater habitat were not necessarily included in the
+					medium resolution flowlines provided by StreamCat and thus not mapped as coldwater habitat
+					here.
 				</div>
 			</div>
-		{/if} -->
+		{/if}
 
 		{#if resilience}
 			<div>
@@ -90,17 +95,18 @@
 		{#if fishhabitatpartnership}
 			<div>
 				Fish Habitat Partnerships working in this area:
-				<div class="mt-1 ml-4">
-					{#each fishhabitatpartnership.split(',') as fhp (fhp)}
-						<a
-							href={FISH_HABITAT_PARTNERSHIPS[fhp as keyof typeof FISH_HABITAT_PARTNERSHIPS].url}
-							target="_blank"
-							rel="external"
-						>
-							{FISH_HABITAT_PARTNERSHIPS[fhp as keyof typeof FISH_HABITAT_PARTNERSHIPS].name}
-						</a>
-					{/each}
-				</div>
+				{#each fishhabitatpartnership.split(',') as fhp, i (fhp)}
+					{#if i > 0}
+						,
+					{/if}
+					<a
+						href={FISH_HABITAT_PARTNERSHIPS[fhp as keyof typeof FISH_HABITAT_PARTNERSHIPS].url}
+						target="_blank"
+						rel="external"
+					>
+						{FISH_HABITAT_PARTNERSHIPS[fhp as keyof typeof FISH_HABITAT_PARTNERSHIPS].name}
+					</a>
+				{/each}
 			</div>
 		{/if}
 	</div>

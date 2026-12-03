@@ -22,6 +22,7 @@
 	import MainstemNetworkInfo from './MainstemNetworkInfo.svelte'
 	import NoNetworkInfo from './NoNetworkInfo.svelte'
 	import SpeciesHabitatInfo from './SpeciesHabitatInfo.svelte'
+	import SpeciesStreamReachInfo from './SpeciesStreamReachInfo.svelte'
 	import SpeciesWatershedPresenceInfo from './SpeciesWatershedPresenceInfo.svelte'
 
 	const { data } = $props()
@@ -49,7 +50,8 @@
 		totalmainstemupstreammiles = 0,
 		totalmainstemdownstreammiles = 0,
 		yearcompleted = null,
-		yearremoved = null
+		yearremoved = null,
+		migratoryfishrichness = -1
 	} = $derived(data)
 
 	const barrierTypeLabel = $derived.by(() => {
@@ -164,9 +166,9 @@
 </Section>
 
 {#if hasnetwork}
-	{#if habitat && habitat.length > 0}
-		<Section title="Species habitat information for this network">
-			<SpeciesHabitatInfo {...data} />
+	{#if totalmainstemupstreammiles > 0 || totalmainstemdownstreammiles > 0}
+		<Section title="Mainstem network information">
+			<MainstemNetworkInfo {...data} />
 		</Section>
 	{/if}
 
@@ -176,9 +178,13 @@
 		</Section>
 	{/if}
 
-	{#if totalmainstemupstreammiles > 0 || totalmainstemdownstreammiles > 0}
-		<Section title="Mainstem network information">
-			<MainstemNetworkInfo {...data} />
+	<Section title="Species information for this stream reach">
+		<SpeciesStreamReachInfo {...data} />
+	</Section>
+
+	{#if habitat && habitat.length > 0}
+		<Section title="Species habitat information for this functional network">
+			<SpeciesHabitatInfo {...data} />
 		</Section>
 	{/if}
 {/if}

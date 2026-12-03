@@ -34,11 +34,7 @@ def join_flowline_attributes(df):
     df["Cold"] = df.Cold.fillna(-1).astype("int8")
 
     ### join in species richness flowline status
-    richness_cols = {
-        "migratory_fish_richness": "MigratoryFishRichness",
-        "diadromous_fish_richness": "DiadromousFishRichness",
-        "sgcn_fish_richness": "SGCNFishRichness",
-    }
+    richness_cols = {"migratory_fish_richness": "MigratoryFishRichness", "sgcn_fish_richness": "SGCNFishRichness"}
     richness = (
         dataset(data_dir / "species/derived/usgs_fish_species_richness_flowlines.feather", format="feather")
         .to_table(

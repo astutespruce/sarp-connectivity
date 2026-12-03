@@ -156,7 +156,7 @@ These data were processed using `analysis/prep/species/prep_usgs_fish_species_ri
 
 These data were mapped from NHD medium resolution to high resolution roughly as follows:
 
-- fish species richness data were dissolved to contiguous lines of the same richness metrics (total richness, migratory richness, diadromous richness, SGCN richness)
+- fish species richness data were dissolved to contiguous lines of the same richness metrics (total richness, migratory richness, SGCN richness)
 - all intersecting pairs of a 100m buffer around richness lines and NHD high resolution flowlines ("raw") were calculated
 - any pairs where both the upstream and downstream-most point of the NHD high resolution flowlines was within 5 meters of the species richness line and where there was only one matching species richness line, and where the flowline type was not a loop or canal (based on FType and GNIS_Name), were retained as matches
 - calculated the overlapping length and % of that length that overlaps between the NHD high resolution flowline and the buffer around each of its associated richness lines
