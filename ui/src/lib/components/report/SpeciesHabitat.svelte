@@ -1,13 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths'
-	import { barrierTypeLabelSingular } from '#lib/config/constants.js'
-	import type { BarrierTypePlural } from '#lib/config/types.js'
 	import { formatNumber } from '#lib/util/format.js'
 
-	const { barrierType, diadromoushabitat, habitat } = $props()
-	const sources = $derived(
-		[...new Set(habitat.map(({ source }: { source: string }) => source))].join(', ')
-	)
+	const { habitat } = $props()
 </script>
 
 <section>
@@ -18,8 +12,8 @@
 			<tr>
 				<th>Species or group</th>
 				<th class="max-w-48">upstream miles</th>
-				<th class="max-w-48"
-					>downstream miles
+				<th class="max-w-48">
+					downstream miles
 					<div class="text-xs text-muted-foreground font-normal">free-flowing miles only</div>
 				</th>
 			</tr>
@@ -27,8 +21,8 @@
 		<tbody>
 			{#each habitat as species (species.id)}
 				<tr>
-					<td
-						>{species.label}
+					<td>
+						{species.label}
 						{#if species.limit}
 							<div class="text-xs text-muted-foreground">
 								Data are known to be limited to {species.limit}.
@@ -41,8 +35,8 @@
 							? '<0.1'
 							: formatNumber(species.upstreammiles)}
 					</td>
-					<td
-						>{species.downstreammiles > 0 && species.downstreammiles < 0.1
+					<td>
+						{species.downstreammiles > 0 && species.downstreammiles < 0.1
 							? '<0.1'
 							: formatNumber(species.downstreammiles)}
 					</td>

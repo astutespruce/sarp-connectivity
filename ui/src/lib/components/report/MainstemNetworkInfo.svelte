@@ -116,8 +116,6 @@
 			downstream: downstreamHabPresent.has(species)
 		}))
 	})
-
-	const speciesRichness = $derived.by(() => {})
 </script>
 
 <section>
@@ -298,7 +296,7 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each criticalHabitat as { label, upstream, downstream }}
+				{#each criticalHabitat as { label, upstream, downstream } (label)}
 					<tr>
 						<td>{label}</td>
 						<td class={cn('text-center', { 'text-muted-foreground/50': !upstream })}>

@@ -19,6 +19,8 @@
 		TU_BROOK_TROUT_PORTFOLIO,
 		WILDSCENIC_RIVER_LONG_LABELS
 	} from '#lib/config/constants.js'
+	import { ExpandableParagraph } from '#lib/components/text/index.js'
+
 	import type { BarrierTypePlural } from '#lib/config/types.js'
 
 	import Entry from './Entry.svelte'
@@ -61,7 +63,6 @@
 		wilderness = null,
 		wildscenicriver = null,
 		yearsurveyed = null,
-		yearreconned = null,
 		resurveyed = null,
 		fatality = null,
 		cold = null,
@@ -249,30 +250,17 @@
 			</div>
 		{/if}
 
-		<div class="text-xs text-muted-foreground mt-4">
+		<ExpandableParagraph
+			snippet="Cost estimates are modeled outputs..."
+			class="text-xs text-muted-foreground mt-2"
+		>
 			Cost estimates are modeled outputs based on Jumani et al. (2026) and Duda et al. (2024), and
 			are not intended to replace detailed engineering assessments. All values are in 2020 USD and
 			should be appropriately adjusted for current inflation. Estimates reflect the mean modeled
 			cost with 50% prediction ranges, and may be less reliable for structures exceeding 5 m in
 			height due to limited data. Costs related to stakeholder consultations or litigation, if any,
 			are not included in this model.
-		</div>
-	</Entry>
-{/if}
-
-{#if cold}
-	<Entry label="Located on coldwater habitat">
-		{COLDWATER_STATUS[cold as keyof typeof COLDWATER_STATUS]}
-
-		<div class="text-xs text-muted-foreground mt-4">
-			Based on potential coldwater habitat derived from StreamCat (Hill et al. 2016) reference
-			condition mean summer stream water temperature corresponding to the coldest and cold water
-			categories (&lt;18°C) extracted by TNC as part of TNC's Freshwater Resilience project, and
-			mapped from NHD medium resolution to high resolution flowlines for use in this tool. Due to
-			the methods, this underestimates coldwater habitat because NHD high resolution flowlines in
-			landscape areas with coldwater habitat were not necessarily included in the medium resolution
-			flowlines provided by StreamCat and thus not mapped as coldwater habitat here.
-		</div>
+		</ExpandableParagraph>
 	</Entry>
 {/if}
 
@@ -283,6 +271,25 @@
 			Based on the The Nature Conservancy's freshwater resilience category of the watershed where
 			this barrier occurs (v0.44).
 		</div>
+	</Entry>
+{/if}
+
+{#if cold}
+	<Entry label="Located on coldwater habitat">
+		{COLDWATER_STATUS[cold as keyof typeof COLDWATER_STATUS]}
+
+		<ExpandableParagraph
+			snippet="Based on potential coldwater habitat derived from..."
+			class="text-xs text-muted-foreground mt-2"
+		>
+			Based on potential coldwater habitat derived from StreamCat (Hill et al. 2016) reference
+			condition mean summer stream water temperature corresponding to the coldest and cold water
+			categories (&lt;18°C) extracted by TNC as part of TNC's Freshwater Resilience project, and
+			mapped from NHD medium resolution to high resolution flowlines for use in this tool. Due to
+			the methods, this underestimates coldwater habitat because NHD high resolution flowlines in
+			landscape areas with coldwater habitat were not necessarily included in the medium resolution
+			flowlines provided by StreamCat and thus not mapped as coldwater habitat here.
+		</ExpandableParagraph>
 	</Entry>
 {/if}
 
@@ -330,12 +337,10 @@
 
 {#if nativeterritories}
 	<Entry label="Within the following native territories">
-		<div class="ml">
-			{nativeterritories}
-			<div class="text-xs text-muted-foreground mt-2">
-				Based on data provided by
-				<a href="https://native-land.ca/" target="_blank" rel="external">Native Land Digital</a>
-			</div>
+		{nativeterritories}
+		<div class="text-xs text-muted-foreground mt-2">
+			Based on data provided by
+			<a href="https://native-land.ca/" target="_blank" rel="external">Native Land Digital</a>
 		</div>
 	</Entry>
 {/if}

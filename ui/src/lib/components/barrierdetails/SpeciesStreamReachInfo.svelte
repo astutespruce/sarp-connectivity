@@ -1,10 +1,18 @@
 <script lang="ts">
+	import { barrierTypeLabelSingular } from '#lib/config/constants.js'
+	import type { BarrierTypePlural } from '#lib/config/types.js'
 	import { ExpandableParagraph } from '#lib/components/text/index.js'
 	import { formatList } from '#lib/util/format.js'
 
 	import Entry from './Entry.svelte'
 
-	const { criticalhabitat = null, migratoryfishrichness = -1, sgcnfishrichness = -1 } = $props()
+	const {
+		barrierType,
+		diadromoushabitat = null,
+		criticalhabitat = null,
+		migratoryfishrichness = -1,
+		sgcnfishrichness = -1
+	} = $props()
 
 	const allMissing = $derived(migratoryfishrichness === -1 && sgcnfishrichness === -1)
 	const allAbsent = $derived(migratoryfishrichness === 0 && sgcnfishrichness === 0)
@@ -75,3 +83,10 @@
 		and high resolution flowlines that could not be matched to medium resolution source data.
 	</ExpandableParagraph>
 </Entry>
+
+{#if diadromoushabitat === 1}
+	<Entry label="Diadromous species habitat">
+		This {barrierTypeLabelSingular[barrierType as BarrierTypePlural]} is located on a reach with anadromous
+		/ catadromous species habitat.
+	</Entry>
+{/if}

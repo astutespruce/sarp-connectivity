@@ -23,6 +23,16 @@
 	<h2>Landscape context</h2>
 
 	<div class="report-entries">
+		{#if resilience}
+			<div>
+				Freshwater resilience: {TNC_RESILIENCE[resilience as keyof typeof TNC_RESILIENCE]}
+				<div class="text-xs text-muted-foreground leading-tight mt-1">
+					based on the The Nature Conservancy&apos;s freshwater resilience category of the watershed
+					where this barrier occurs (v0.44).
+				</div>
+			</div>
+		{/if}
+
 		{#if cold}
 			<div>
 				{COLDWATER_STATUS[cold as keyof typeof COLDWATER_STATUS]}
@@ -35,16 +45,6 @@
 					flowlines in landscape areas with coldwater habitat were not necessarily included in the
 					medium resolution flowlines provided by StreamCat and thus not mapped as coldwater habitat
 					here.
-				</div>
-			</div>
-		{/if}
-
-		{#if resilience}
-			<div>
-				Freshwater resilience: {TNC_RESILIENCE[resilience as keyof typeof TNC_RESILIENCE]}
-				<div class="text-xs text-muted-foreground leading-tight mt-1">
-					based on the The Nature Conservancy&apos;s freshwater resilience category of the watershed
-					where this barrier occurs (v0.44).
 				</div>
 			</div>
 		{/if}

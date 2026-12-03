@@ -53,11 +53,11 @@
 						{/if}
 					</InfoTooltip>
 				</td>
-				<td
-					>{species.upstreammiles > 0 && species.upstreammiles < 0.1
+				<td>
+					{species.upstreammiles > 0 && species.upstreammiles < 0.1
 						? '<0.1'
-						: formatNumber(species.upstreammiles)}</td
-				>
+						: formatNumber(species.upstreammiles)}
+				</td>
 				<td>
 					{species.downstreammiles > 0 && species.downstreammiles < 0.1
 						? '<0.1'
@@ -67,10 +67,3 @@
 		{/each}
 	</tbody>
 </table>
-
-{#if diadromoushabitat === 1}
-	<Entry>
-		This {barrierTypeLabelSingular[barrierType as BarrierTypePlural]} is located on a reach with anadromous
-		/ catadromous species habitat.
-	</Entry>
-{/if}
