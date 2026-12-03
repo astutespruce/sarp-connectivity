@@ -11,6 +11,7 @@
 		barrierTypeLabelSingular,
 		dataVersion
 	} from '#lib/config/constants.js'
+	import { capitalize } from '#lib/util/format.js'
 
 	import Entry from './Entry.svelte'
 	import Section from './Section.svelte'
@@ -51,7 +52,7 @@
 		totalmainstemdownstreammiles = 0,
 		yearcompleted = null,
 		yearremoved = null,
-		migratoryfishrichness = -1
+		yearreconned = null
 	} = $derived(data)
 
 	const barrierTypeLabel = $derived.by(() => {
@@ -196,7 +197,12 @@
 {#if !removed && feasibilityclass && feasibilityclass <= 10}
 	<Section title="Feasibility & conservation benefit">
 		<Entry label="Feasibility" isUnknown={feasibilityclass <= 1}>
-			{FEASIBILITYCLASS[feasibilityclass as keyof typeof FEASIBILITYCLASS]}
+			{capitalize(FEASIBILITYCLASS[feasibilityclass as keyof typeof FEASIBILITYCLASS])}
+
+			{#if yearreconned !== null && yearreconned !== 0}
+				<br />
+				(reconned for social feasibility in {yearreconned})
+			{/if}
 
 			<div class="text-muted-foreground not-italic mt-4">
 				Do you have information on the feasibility of removing / mitigating this barrier?

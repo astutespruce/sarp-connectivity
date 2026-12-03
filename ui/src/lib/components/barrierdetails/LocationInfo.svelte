@@ -61,6 +61,7 @@
 		wilderness = null,
 		wildscenicriver = null,
 		yearsurveyed = null,
+		yearreconned = null,
 		resurveyed = null,
 		fatality = null,
 		cold = null,
