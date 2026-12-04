@@ -1145,7 +1145,7 @@ df.loc[~df.snapped, "Intermittent"] = -1
 
 # calculate canal / ditch
 df["Canal"] = df.FCode.isin([33600, 33601, 33603]).astype("int8")
-df.loc[~df.snapped, "Canal"] = 1
+df.loc[~df.snapped, "Canal"] = -1
 
 # Fix missing field values
 df["loop"] = df.loop.fillna(0).astype("bool")

@@ -19,7 +19,7 @@
 	const typeLabel = $derived(barrierTypeLabelSingular[barrierType as BarrierTypePlural])
 </script>
 
-<div class="text-xs text-muted-foreground mt-2">
+<div class="text-xs text-muted-foreground mt-2 mx-2">
 	Note: species information is very incomplete and is limited to the subwatershed level. These
 	species may or may not be directly impacted by this {typeLabel}.
 	<a href={resolve('methods/sgcn/')} target="_blank"> Read more. </a>
