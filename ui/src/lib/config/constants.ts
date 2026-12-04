@@ -1865,7 +1865,7 @@ export const SPECIES_HABITAT_FIELDS: { [key: string]: SPECIES_HABITAT_FIELD } = 
 		source: 'Chesapeake Fish Passage Workgroup, SARP'
 	},
 	bluebackherringhabitat: {
-		label: 'BluebackHerring',
+		label: 'Blueback herring',
 		source: 'Chesapeake Fish Passage Workgroup, SARP'
 	},
 	hickoryshadhabitat: {

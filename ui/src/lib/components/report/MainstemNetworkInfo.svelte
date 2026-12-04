@@ -84,8 +84,12 @@
 			return null
 		}
 
-		const upstreamImpairmentsPresent = new Set(mainstemupstreamimpairment.split(','))
-		const downstreamImpairmentsPresent = new Set(mainstemdownstreamimpairment.split(','))
+		const upstreamImpairmentsPresent = new Set(
+			mainstemupstreamimpairment.split(',').filter((impairment: string) => !!impairment)
+		)
+		const downstreamImpairmentsPresent = new Set(
+			mainstemdownstreamimpairment.split(',').filter((impairment: string) => !!impairment)
+		)
 		const impairmentsPresent = new Set([
 			...upstreamImpairmentsPresent,
 			...downstreamImpairmentsPresent
@@ -104,10 +108,16 @@
 		}
 
 		const upstreamHabPresent = new Set(
-			mainstemupstreamcriticalhabitat.split(',').map((species: string) => species.trim())
+			mainstemupstreamcriticalhabitat
+				.split(',')
+				.map((species: string) => species.trim())
+				.filter((species) => !!species)
 		)
 		const downstreamHabPresent = new Set(
-			mainstemdownstreamcriticalhabitat.split(',').map((species: string) => species.trim())
+			mainstemdownstreamcriticalhabitat
+				.split(',')
+				.map((species: string) => species.trim())
+				.filter((species) => !!species)
 		)
 		const habPresent = new Set([...upstreamHabPresent, ...downstreamHabPresent])
 

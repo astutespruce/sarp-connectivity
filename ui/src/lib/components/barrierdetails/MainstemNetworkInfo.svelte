@@ -99,16 +99,45 @@
 		return (note += '.')
 	})
 
+	const impairments = $derived.by(() => {
+		if (!(mainstemupstreamimpairment || mainstemdownstreamimpairment)) {
+			return null
+		}
+
+		const upstreamImpairmentsPresent = new Set(
+			mainstemupstreamimpairment.split(',').filter((impairment: string) => !!impairment)
+		)
+		const downstreamImpairmentsPresent = new Set(
+			mainstemdownstreamimpairment.split(',').filter((impairment: string) => !!impairment)
+		)
+		const impairmentsPresent = new Set([
+			...upstreamImpairmentsPresent,
+			...downstreamImpairmentsPresent
+		])
+
+		return [...impairmentsPresent].toSorted().map((code) => ({
+			label: EPA_CAUSE_CODES[code as keyof typeof EPA_CAUSE_CODES],
+			upstream: upstreamImpairmentsPresent.has(code),
+			downstream: downstreamImpairmentsPresent.has(code)
+		}))
+	})
+
 	const criticalHabitat = $derived.by(() => {
 		if (!(mainstemupstreamcriticalhabitat || mainstemdownstreamcriticalhabitat)) {
 			return null
 		}
 
 		const upstreamHabPresent = new Set(
-			mainstemupstreamcriticalhabitat.split(',').map((species: string) => species.trim())
+			mainstemupstreamcriticalhabitat
+				.split(',')
+				.map((species: string) => species.trim())
+				.filter((species) => !!species)
 		)
 		const downstreamHabPresent = new Set(
-			mainstemdownstreamcriticalhabitat.split(',').map((species: string) => species.trim())
+			mainstemdownstreamcriticalhabitat
+				.split(',')
+				.map((species: string) => species.trim())
+				.filter((species) => !!species)
 		)
 		const habPresent = new Set([...upstreamHabPresent, ...downstreamHabPresent])
 
@@ -312,8 +341,8 @@
 		<thead>
 			<tr>
 				<th>Critical habitat present</th>
-				<th class="text-center">upstream network</th>
-				<th class="text-center">downstream network</th>
+				<th class="text-center">upstream</th>
+				<th class="text-center">downstream</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -411,52 +440,61 @@
 	<a href={resolve('/methods/modeled-fish-richness')}>methods</a> for more information.
 </ExpandableParagraph>
 
-{#if totalmainstemupstreammiles}
-	<Entry label="Percent of the upstream network in unaltered stream channels">
-		<b>{formatPercent(percentUnaltered)}%</b>
-	</Entry>
+{#if impairments && impairments.length > 0}
+	<table cellpadding="0" cellspacing="0" class="mt-12">
+		<thead>
+			<tr>
+				<th>Water quality impairments present</th>
+				<th class="text-center">upstream</th>
+				<th class="text-center">downstream</th>
+			</tr>
+		</thead>
+		<tbody>
+			{#each impairments as { label, upstream, downstream } (label)}
+				<tr>
+					<td>{label}</td>
+					<td class={cn('text-center', { 'text-muted-foreground/50': !upstream })}>
+						{#if upstream}
+							x
+						{:else}
+							-
+						{/if}
+					</td>
+					<td class={cn('text-center', { 'text-muted-foreground/50': !downstream })}>
+						{#if downstream}
+							x
+						{:else}
+							-
+						{/if}
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
 
-	<Entry
-		label={barrierType === 'waterfalls'
-			? 'Number of mainstem size classes upstream'
-			: `Number of mainstem size classes that ${
-					removed ? 'were' : 'could be'
-				} gained by removing this barrier`}
-	>
-		<div class={cn({ 'font-bold': mainstemsizeclasses > 0 })}>
-			{mainstemsizeclasses}
-		</div>
-	</Entry>
+	<div class="text-xs text-muted-foreground mt-2 mx-2">
+		Water quality impairments based on based on
+		<a href="https://www.epa.gov/waterdata/attains" target="_blank" rel="external"> EPA ATTAINS </a>
+		water quality data within the mainstem network.
+	</div>
 {/if}
 
-{#if mainstemupstreamimpairment || mainstemdownstreamimpairment}
-	<Entry label="Water quality impairments present">
-		{#if mainstemupstreamimpairment}
-			upstream:
-			{mainstemupstreamimpairment
-				.split(',')
-				.map((code: keyof typeof EPA_CAUSE_CODES) => EPA_CAUSE_CODES[code])
-				.join(', ')}
-		{/if}
+{#if totalmainstemupstreammiles}
+	<div class="mt-12">
+		<Entry label="Percent of the upstream network in unaltered stream channels">
+			<b>{formatPercent(percentUnaltered)}%</b>
+		</Entry>
 
-		{#if mainstemupstreamimpairment && mainstemdownstreamimpairment}
-			<br /><br />
-		{/if}
-
-		{#if mainstemdownstreamimpairment}
-			downstream:
-			{mainstemdownstreamimpairment
-				.split(',')
-				.map((code: keyof typeof EPA_CAUSE_CODES) => EPA_CAUSE_CODES[code])
-				.join(', ')}
-		{/if}
-
-		<div class="text-xs text-muted-foreground mt-4">
-			Based on
-			<a href="https://www.epa.gov/waterdata/attains" target="_blank" rel="external">
-				EPA ATTAINS
-			</a>
-			water quality data within the mainstem network.
-		</div>
-	</Entry>
+		<Entry
+			label={barrierType === 'waterfalls'
+				? 'Number of mainstem size classes upstream'
+				: `Number of mainstem size classes that ${
+						removed ? 'were' : 'could be'
+					} gained by removing this barrier`}
+		>
+			<div class={cn({ 'font-bold': mainstemsizeclasses > 0 })}>
+				{mainstemsizeclasses}
+			</div>
+		</Entry>
+	</div>
 {/if}
