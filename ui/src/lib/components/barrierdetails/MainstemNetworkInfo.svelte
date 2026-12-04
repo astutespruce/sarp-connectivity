@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths'
 	import { barrierTypeLabelSingular, EPA_CAUSE_CODES } from '#lib/config/constants.js'
 	import type { BarrierTypePlural } from '#lib/config/types.js'
 	import { formatNumber, formatPercent } from '#lib/util/format.js'
@@ -346,7 +347,8 @@
 		animal species to NHDPlusHR flowlines and then aggregating presence of any critical habitat in
 		the upstream or downstream mainstem network. This should be interpreted as a reasonable
 		approximation of critical habitat but does not necessarily exactly match the designated legal
-		bounds of critical habitat, due to mapping to flowlines.
+		bounds of critical habitat, due to mapping to flowlines. See
+		<a href={resolve('/methods/critical-habitat')}> methods </a> for more information.
 	</ExpandableParagraph>
 {/if}
 
@@ -405,7 +407,8 @@
 	415 total species modeled. Metrics were mapped from NHD medium resolution flowlines to best
 	matching NHD high resolution flowlines for use in this tool. Many barriers occur on stream reaches
 	not included in the source data, including flowlines within many lakes and reservoirs and high
-	resolution flowlines that could not be matched to medium resolution source data.
+	resolution flowlines that could not be matched to medium resolution source data. See
+	<a href={resolve('/methods/modeled-fish-richness')}>methods</a> for more information.
 </ExpandableParagraph>
 
 {#if totalmainstemupstreammiles}

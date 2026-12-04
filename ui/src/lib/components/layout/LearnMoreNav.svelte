@@ -5,7 +5,6 @@
 	import InventoryIcon from '@lucide/svelte/icons/ruler-dimension-line'
 	import NetworkMethodsIcon from '@lucide/svelte/icons/waypoints'
 	import ScoringIcon from '@lucide/svelte/icons/search-alert'
-	import SGCNIcon from '@lucide/svelte/icons/scroll-text'
 	import ChartIcon from '@lucide/svelte/icons/chart-no-axes-combined'
 
 	import { resolve } from '$app/paths'
@@ -38,17 +37,38 @@
 			]
 		},
 		{
-			id: 'sgcn',
-			url: '/methods/sgcn/',
-			label: 'Listed species and Species of Greatest Conservation Need',
-			icon: SGCNIcon
+			id: 'species',
+			label: 'Species & habitat analysis methods',
+			icon: HabitatIcon,
+			children: [
+				{
+					id: 'sgcn',
+					url: '/methods/sgcn/',
+					label: 'Listed species and Species of Greatest Conservation Need'
+				},
+				{
+					id: 'species-habitat',
+					url: '/methods/fish-habitat/',
+					label: 'Fish species habitat'
+				},
+				{
+					id: 'critical-habitat',
+					url: '/methods/critical-habitat/',
+					label: 'Critical habitat'
+				},
+				{
+					id: 'modeled-fish-richness',
+					url: '/methods/modeled-fish-richness/',
+					label: 'Fish species richness'
+				},
+				{
+					id: 'coldwater-habitat',
+					url: '/methods/coldwater-habitat/',
+					label: 'Coldwater habitat'
+				}
+			]
 		},
-		{
-			id: 'habitat',
-			url: '/methods/habitat/',
-			label: 'Aquatic species habitat network methods',
-			icon: HabitatIcon
-		},
+
 		{
 			id: 'scoring',
 			url: '/methods/scoring/',
@@ -69,16 +89,20 @@
 		{#if i > 0}
 			<hr class="border-t-0 my-4 border-t-grey-2 sm:border-t" />
 		{/if}
-		<div class="flex gap-2">
+		<div class="flex gap-2 leading-normal">
 			<item.icon class="size-5 text-muted-foreground flex-none" />
-			<a href={resolve(item.url, {})} class="block flex-auto leading-snug">{item.label}</a>
+			{#if item.url}
+				<a href={resolve(item.url)} class="block flex-auto">{item.label}</a>
+			{:else}
+				{item.label}
+			{/if}
 		</div>
 		{#if item.children}
 			<div class="mb-6 mt-1">
 				{#each item.children as child (child.id)}
-					<div class="flex gap-2 not-first:mt-2 ml-7">
+					<div class="flex gap-2 not-first:mt-2 ml-7 leading-normal">
 						<ArrowIcon class="size-4 text-muted-foreground/50 flex-none" aria-hidden="true" />
-						<a href={resolve(child.url, {})} class="block flex-auto">{child.label}</a>
+						<a href={resolve(child.url)} class="block flex-auto">{child.label}</a>
 					</div>
 				{/each}
 			</div>

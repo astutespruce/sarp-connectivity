@@ -77,7 +77,7 @@ if state_rank:
         merged.append(tiers)
 
     state_tiers = pa.concat_tables(merged).combine_chunks().to_pandas().set_index("id")
-    state_tiers.rename(columns={col: f"State_{col}" for col in state_tiers.columns}, inplace=True)
+    state_tiers = state_tiers.rename(columns={col: f"State_{col}" for col in state_tiers.columns})
 
     # join back to full data frame
     df = df.join(state_tiers, on="id")
@@ -103,7 +103,7 @@ if state_wra_rank:
         merged.append(tiers)
 
     state_wra_tiers = pa.concat_tables(merged).combine_chunks().to_pandas().set_index("id")
-    state_wra_tiers.rename(columns={col: f"StateWRA_{col}" for col in state_wra_tiers.columns}, inplace=True)
+    state_wra_tiers = state_wra_tiers.rename(columns={col: f"StateWRA_{col}" for col in state_wra_tiers.columns})
 
     # join back to full data frame
     df = df.join(state_wra_tiers, on="id")

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths'
 	import { CONTACT_EMAIL } from '#lib/env.js'
 	import { barrierTypeLabelSingular, dataVersion } from '#lib/config/constants.js'
 	import type { BarrierTypePlural } from '#lib/config/types.js'
@@ -296,7 +297,8 @@
 			high resolution flowlines for use in this tool. Due to the methods, this underestimates coldwater
 			habitat because NHD high resolution flowlines in landscape areas with coldwater habitat were not
 			necessarily included in the medium resolution flowlines provided by StreamCat and thus not mapped
-			as coldwater habitat here.
+			as coldwater habitat here. See <a href={resolve('/methods/coldwater-habitat')}>methods</a> for
+			more information.
 			<br />
 			<br />
 			Unaltered lakes and ponds include any that intersect a stream reach in the upstream functional

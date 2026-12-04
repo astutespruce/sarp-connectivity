@@ -1,14 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths'
-	import { barrierTypeLabelSingular } from '#lib/config/constants.js'
 	import { ExpandableParagraph } from '#lib/components/text/index.js'
 	import { InfoTooltip } from '#lib/components/tooltip/index.js'
 	import { formatNumber } from '#lib/util/format.js'
 
-	import Entry from './Entry.svelte'
-	import type { BarrierTypePlural } from '#lib/config/types.js'
-
-	const { barrierType, diadromoushabitat = null, habitat = [] } = $props()
+	const { habitat = [] } = $props()
 </script>
 
 <ExpandableParagraph
@@ -22,7 +18,7 @@
 	and are not comprehensive and do not fully capture all current or potential habitat for a given
 	species or group across its range. Brook trout habitat data are currently under development for
 	Wisconsin and Iowa and may be incomplete. For more information, please see the
-	<a href={resolve('/methods/habitat/', {})}>analysis methods</a>.
+	<a href={resolve('/methods/fish-habitat/')}>analysis methods</a>.
 </ExpandableParagraph>
 
 <table cellpadding="0" cellspacing="0">

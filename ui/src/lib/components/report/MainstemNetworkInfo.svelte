@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths'
 	import { barrierTypeLabelSingular, EPA_CAUSE_CODES } from '#lib/config/constants.js'
 	import type { BarrierTypePlural } from '#lib/config/types.js'
 	import { formatNumber, formatPercent } from '#lib/util/format.js'
@@ -255,7 +256,7 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each impairments as { label, upstream, downstream }}
+				{#each impairments as { label, upstream, downstream } (label)}
 					<tr>
 						<td>{label}</td>
 						<td class={cn('text-center', { 'text-muted-foreground/50': !upstream })}>
@@ -323,7 +324,8 @@
 			aquatic animal species to NHDPlusHR flowlines and then aggregating presence of any critical
 			habitat in the upstream or downstream mainstem network. This should be interpreted as a
 			reasonable approximation of critical habitat but does not necessarily exactly match the
-			designated legal bounds of critical habitat, due to mapping to flowlines.
+			designated legal bounds of critical habitat, due to mapping to flowlines. See
+			<a href={resolve('/methods/critical-habitat')}> methods </a> for more information.
 		</div>
 	{/if}
 
@@ -382,6 +384,7 @@
 		downstream mainstem; it is not a measure of the total number of modeled unique species present
 		for the network. Many barriers occur on stream reaches not included in the source data,
 		including flowlines within many lakes and reservoirs and high resolution flowlines that could
-		not be matched to medium resolution source data.
+		not be matched to medium resolution source data. See
+		<a href={resolve('/methods/modeled-fish-richness')}>methods</a> for more information.
 	</div>
 </section>

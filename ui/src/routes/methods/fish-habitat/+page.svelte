@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>Aquatic species habitat network methods | {SITE_NAME}</title>
+	<title>Fish species habitat network methods | {SITE_NAME}</title>
 </svelte:head>
 
 <HeaderImage
@@ -18,9 +18,9 @@
 </HeaderImage>
 
 <div class="page-content">
-	<h1>Aquatic species habitat network methods</h1>
+	<h1>Fish species habitat network methods</h1>
 	<p class="mt-8">
-		Instream habitat data for key species and species groups were compiled from regional partners
+		Instream habitat data for fish species and species groups were compiled from regional partners
 		and associated with the
 		<a
 			href="https://www.usgs.gov/core-science-systems/ngp/national-hydrography/nhdplus-high-resolution"
@@ -36,9 +36,9 @@
 		standardized aquatic network data.
 		<br />
 		<br />
-		These estimates are intended to be a starting point for exploring and prioritizing barriers from
-		a species perspective rather than the total upstream or downstream functional networks, which may
-		greatly overestimate the amount of habitat that could be made available to particular species.
+		These estimates are intended to be a starting point for exploring and prioritizing aquatic barriers
+		from a species perspective rather than the total upstream or downstream functional networks, which
+		may greatly overestimate the amount of habitat that could be made available to particular species.
 	</p>
 
 	<Alert title="Warning" class="mt-8 mb-12 text-lg">

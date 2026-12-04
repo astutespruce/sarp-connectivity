@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths'
 import {
 	HEIGHT,
 	PURPOSE,
@@ -143,6 +144,7 @@ export const dams = [
 				title: 'On or near designated critical habitat',
 				sort: false,
 				help: 'Based on mapping designated critical habitat for Threatened and Endangered aquatic animal species to NHDPlusHR flowlines.  This should be interpreted as a reasonable approximation of critical habitat but does not necessarily exactly match the designated legal bounds of critical habitat, due to mapping to flowlines.',
+				url: resolve('/methods/critical-habitat'),
 				...getEntries(CRITICAL_HABITAT)
 			},
 			{
@@ -150,6 +152,7 @@ export const dams = [
 				title: 'Designated critical habitat on or near the upstream or downstream mainstem network',
 				sort: false,
 				help: 'Based on mapping designated critical habitat for Threatened and Endangered aquatic animal species to NHDPlusHR flowlines and then aggregating presence of any critical habitat in the upstream or downstream mainstem network.  This should be interpreted as a reasonable approximation of critical habitat but does not necessarily exactly match the designated legal bounds of critical habitat, due to mapping to flowlines.',
+				url: resolve('/methods/critical-habitat'),
 				...getEntries(CRITICAL_HABITAT)
 			},
 			{
@@ -178,6 +181,7 @@ export const dams = [
 				title: 'Percent of upstream network classified as coldwater habitat',
 				sort: false,
 				help: "Flowlines with potential coldwater habitat are derived from StreamCat (Hill et al. 2016) reference condition mean summer stream water temperature corresponding to the coldest and cold water categories (<18°C) extracted by TNC as part of TNC's Freshwater Resilience project, mapped from from NHD medium resolution flowlines to NHD high resolution flowlines for use in this tool.",
+				url: resolve('/methods/coldwater-habitat'),
 				...getEntries(PERCENT_COLD)
 			}
 		]
@@ -536,6 +540,7 @@ export const dams = [
 				sort: false,
 				hideMissingValues: false,
 				hideIfEmpty: true,
+				url: resolve('/methods/modeled-fish-richness'),
 				...getEntries(MIGRATORY_FISH_RICHNESS)
 			},
 			{
@@ -545,6 +550,7 @@ export const dams = [
 				sort: false,
 				hideMissingValues: false,
 				hideIfEmpty: true,
+				url: resolve('/methods/modeled-fish-richness'),
 				...getEntries(SGCN_FISH_RICHNESS)
 			}
 		]
