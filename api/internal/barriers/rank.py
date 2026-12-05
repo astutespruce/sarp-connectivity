@@ -9,7 +9,7 @@ from api.lib.compression import pack_bits
 from api.lib.extract import extract_records
 from api.lib.tiers import METRICS, calculate_tiers
 from api.logger import log, log_request
-from api.response import feather_response
+from api.response import arrow_response
 
 router = APIRouter()
 
@@ -73,4 +73,4 @@ async def rank(
         }
     )
 
-    return feather_response(tiers, bounds=bounds)
+    return arrow_response(tiers, {"bounds": ",".join(str(v for v in bounds))})

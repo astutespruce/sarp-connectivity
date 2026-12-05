@@ -274,7 +274,12 @@ for column in (
     "SourceLink",
     "FedRegulatoryAgency",
 ):
-    df[column] = df[column].fillna("").str.strip()
+    df[column] = df[column].fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
+
+    # Standardize the casing of the name
+    if column in {"River", "Name", "OtherName"}:
+        df[col] = df[col].str.title()
+
 
 # If source is Open Street Map, update
 df["Source"] = (
@@ -467,12 +472,6 @@ df["RelicensingYear"] = (
 )
 df = df.drop(columns=["RelicensingDate"])
 
-
-# Cleanup names
-# Standardize the casing of the name
-df.Name = df.Name.str.strip().str.title()
-df.OtherName = df.OtherName.str.strip().str.title()
-df.River = df.River.str.strip().str.title()
 
 # strip out meaningless unknown values
 df.loc[
@@ -1131,7 +1130,7 @@ df.loc[~df.snapped, "FlowsToGreatLakes"] = -1
 
 
 # Add name from snapped flowline if not already present
-df["GNIS_Name"] = df.GNIS_Name.fillna("").str.strip()
+df["GNIS_Name"] = df.GNIS_Name.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 ix = (df.River == "") & (df.GNIS_Name != "")
 df.loc[ix, "River"] = df.loc[ix].GNIS_Name
 df = df.drop(columns=["GNIS_Name"])

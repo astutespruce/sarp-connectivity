@@ -90,13 +90,13 @@ df = df.set_index("id", drop=False)
 df["PartnerID"] = df.PartnerID.fillna("").str.strip()
 df.FallType = df.FallType.fillna("").str.strip().str.lower()
 
-df.Source = df.Source.str.strip()
+df.Source = df.Source.str.replace(r"\s+", " ", regex=True).str.strip()
 df.loc[df.Source == "Amy Cottrell, Auburn", "Source"] = "Amy Cotrell, Auburn University"
 
-df.Name = df.Name.fillna("").str.strip()
+df.Name = df.Name.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 df.loc[df.Name.str.lower().isin(["unknown"]), "Name"] = ""
-df.SourceID = df.SourceID.fillna("").str.strip()
-df.River = df.River.fillna("").str.strip()
+df.SourceID = df.SourceID.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
+df.River = df.River.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 
 df["Recon"] = df.Recon.fillna(0).astype("uint8")
 df["ManualReview"] = df.ManualReview.fillna(0).astype("uint8")
@@ -333,7 +333,7 @@ df["FlowsToGreatLakes"] = df.NHDPlusID.isin(great_lake_ids).astype("int8")
 df.loc[~df.snapped, "FlowsToGreatLakes"] = -1
 
 # Add name from snapped flowline if not already present
-df["GNIS_Name"] = df.GNIS_Name.fillna("").str.strip()
+df["GNIS_Name"] = df.GNIS_Name.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 ix = (df.River == "") & (df.GNIS_Name != "")
 df.loc[ix, "River"] = df.loc[ix].GNIS_Name
 df = df.drop(columns=["GNIS_Name"])

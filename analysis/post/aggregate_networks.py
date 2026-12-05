@@ -3,7 +3,6 @@ from pathlib import Path
 from time import time
 from zipfile import ZIP_DEFLATED, ZipFile
 
-import duckdb
 import geopandas as gp
 import numpy as np
 import pandas as pd
@@ -22,7 +21,6 @@ from analysis.rank.lib.metrics import (
 )
 from analysis.rank.lib.networks import get_network_results, get_removed_network_results
 from api.constants import (
-    BARRIER_SEARCH_RESULT_FIELDS,
     COMBINED_API_FIELDS,
     COMBINED_EXPORT_FIELDS,
     CUSTOM_TIER_FIELDS,
@@ -54,7 +52,7 @@ results_dir = data_dir / "barriers/networks"
 results_dir.mkdir(exist_ok=True, parents=True)
 zip_dir = api_dir / "downloads"
 zip_dir.mkdir(exist_ok=True)
-tmp_dir = Path("/tmp/sarp")
+tmp_dir = Path("/tmp/sarp/api")
 tmp_dir.mkdir(exist_ok=True)
 
 
@@ -428,8 +426,6 @@ for col in ["CoastalHUC8", "Wilderness"]:
     combined[col] = combined[col].astype("uint8")
 
 
-search_barriers = None
-
 for network_type in ["combined_barriers", "largefish_barriers", "smallfish_barriers"]:
     nonremoved_networks = get_network_results(
         combined.loc[~combined.Removed], network_type=network_type, state_ranks=False, huc8_ranks=True
@@ -510,10 +506,6 @@ for network_type in ["combined_barriers", "largefish_barriers", "smallfish_barri
         api_dir / f"{network_type}.feather"
     )
 
-    # save for search
-    if network_type == "combined_barriers":
-        search_barriers = tmp[BARRIER_SEARCH_RESULT_FIELDS].reset_index(drop=True)
-
 
 ########################################################################################
 ##
@@ -529,13 +521,6 @@ waterfalls = waterfalls.loc[~(waterfalls.dropped | waterfalls.duplicate)].copy()
 
 waterfalls["CriticalHabitat"] = waterfalls.CriticalHabitat.fillna("")
 
-
-tmp = waterfalls.copy()
-tmp["BarrierType"] = "waterfalls"
-
-search_barriers = pd.concat(
-    [search_barriers, tmp[BARRIER_SEARCH_RESULT_FIELDS].reset_index(drop=True)], ignore_index=True
-)
 
 # backfill Unranked for compatibility (this is needed when getting networks)
 waterfalls["Unranked"] = False
@@ -634,12 +619,6 @@ crossings["NHDPlusID"] = crossings.NHDPlusID.astype("float64")
 
 crossings["OnNetwork"] = ~(crossings.OnLoop | crossings.offnetwork_flowline)
 
-# only index non-surveyed crossings; surveyed ones already indexed as small barriers
-tmp = crossings.loc[crossings.Surveyed == 0].copy()
-tmp["BarrierType"] = "road_crossings"
-search_barriers = pd.concat(
-    [search_barriers, tmp[BARRIER_SEARCH_RESULT_FIELDS].reset_index(drop=True)], ignore_index=True
-)
 
 crossings["StreamOrderClass"] = classify_streamorder(crossings.StreamOrder)
 for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
@@ -648,7 +627,6 @@ for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
 crossings["AnnualFlowClass"] = classify_annual_flow(crossings.AnnualFlow)
 
 # NOTE: crossings do not have all the same filter fields; see api/constants.py::ROAD_CROSSING_FILTER_FIELDS
-
 
 for col in ["Wilderness"]:
     crossings[col] = crossings[col].astype("uint8")
@@ -666,7 +644,6 @@ tmp = crossings[ROAD_CROSSING_API_FIELDS].reset_index()
 
 for col in [
     "Source",
-    "Name",
     "StreamSizeClass",
     "Trout",
     "NativeTerritories",
@@ -687,65 +664,6 @@ tmp["id"] = tmp.id.astype("uint32")
 tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(
     api_dir / "road_crossings.feather"
 )
-
-### Save barrier search items
-# TODO: split this into 2 tables: one by SARPID and one for searching name that drops all that are empty strings
-
-# create search key for search by name
-# TODO: add state name and maybe abbrevaiation
-search_barriers["search_key"] = (
-    (search_barriers["Name"] + " " + search_barriers["River"]).str.strip().str.replace("  ", " ", regex=False)
-)
-search_barriers["priority"] = search_barriers.BarrierType.map(
-    {"dams": 0, "waterfalls": 1, "small_barriers": 2, "road_crossings": 3}
-).astype("uint8")
-search_barriers = (
-    search_barriers.sort_values(by=["priority", "SARPID"]).drop_duplicates(subset="SARPID").reset_index(drop=True)
-)
-
-for col in ["Name", "River", "State", "BarrierType"]:
-    search_barriers[col] = search_barriers[col].astype("category")
-
-search_barriers.to_feather(tmp_dir / "search_barriers.feather")
-
-
-################################################################################
-### Create DuckDB database for much faster barrier lookup by SARPID and name
-################################################################################
-
-# NOTE:
-# this uses an index on SARPID, which works because it is highly selective and thus high performance;
-# name and other fields are not indexed because the current indexes in DuckDB
-# are not actually used when querying them (not selective enough), so they are
-# slower than reading directly from the feather files.
-# This excludes waterfalls, which aren't searched via the API (and also would fail unique index below)
-
-print("Creating DuckDB database for faster barrier lookup")
-out_db = api_dir / "api.db"
-if out_db.exists():
-    out_db.unlink()
-
-with duckdb.connect(str(out_db)) as con:
-    for network_type in network_types:
-        print(f"Creating {network_type} table")
-        ds = dataset(api_dir / f"{network_type}.feather", format="feather")
-        _ = con.execute(f"CREATE TABLE {network_type} AS SELECT * from ds")
-        _ = con.execute(f"CREATE UNIQUE INDEX {network_type}_sarpid_index ON {network_type} (SARPID)")
-
-    if "road_crossings" not in network_types:
-        print("Creating road_crossings table")
-        ds = dataset(api_dir / "road_crossings.feather", format="feather")
-        _ = con.execute("CREATE TABLE road_crossings AS SELECT * from ds")
-        _ = con.execute("CREATE UNIQUE INDEX road_crossings_sarpid_index ON road_crossings (SARPID)")
-
-    print("Creating seach_barriers table")
-    ds = dataset(tmp_dir / "search_barriers.feather", format="feather")
-    _ = con.execute("CREATE TABLE search_barriers AS SELECT SARPID, Name, River, State, BarrierType, lat, lon from ds")
-    _ = con.execute("CREATE UNIQUE INDEX search_barriers_sarpid_index ON search_barriers (SARPID)")
-    # create smaller table of non-empty keys for searching by name
-    _ = con.execute(
-        "CREATE TABLE search_barriers_name AS SELECT SARPID, lcase(search_key) as search_key, priority from ds where search_key != ''"
-    )
 
 
 ################################################################################

@@ -13,7 +13,7 @@ from api.constants import (
 from api.dependencies import get_filter_params, get_unit_ids
 from api.lib.extract import extract_records
 from api.logger import log, log_request
-from api.response import feather_response
+from api.response import arrow_response
 
 router = APIRouter()
 
@@ -89,4 +89,4 @@ async def query(
         f"query selected {len(df):,} {barrier_type.replace('_', ' ')} ({len(counts):,} unique combinations of fields)"
     )
 
-    return feather_response(counts, bounds)
+    return arrow_response(counts, {"bounds": ",".join(str(v for v in bounds))})
