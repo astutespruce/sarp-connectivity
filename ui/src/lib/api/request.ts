@@ -80,3 +80,21 @@ export const fetchFeather = async (url: string, options?: RequestInit, asTable =
 		}
 	}
 }
+
+export const encodeURL = (
+	url: string,
+	params: Record<string, string | number | string[] | number[]>
+) => {
+	const outURL = new URL(url)
+	Object.entries(params).forEach(([key, value]) => {
+		if (value instanceof Array) {
+			value.forEach((v) => {
+				outURL.searchParams.append(key, v.toString())
+			})
+		} else {
+			outURL.searchParams.set(key, value.toString())
+		}
+	})
+
+	return outURL.toString()
+}

@@ -2,6 +2,7 @@ import { browser } from '$app/env'
 
 /**
  * URI encode object key:value pairs
+ * TODO: DEPRECATED
  *
  * @param {Object} data
  */

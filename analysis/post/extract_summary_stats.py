@@ -7,6 +7,7 @@ import pandas as pd
 
 from analysis.constants import REGION_STATES, STATES
 from analysis.post.lib.removed_barriers import calc_year_removed_bin, pack_year_removed_stats
+from api.constants import SUMMARY_UNIT_FIELDS
 
 SUMMARY_UNITS = [
     "State",
@@ -466,5 +467,6 @@ for unit in SUMMARY_UNITS + ["Region"]:
 units = pd.read_feather(bnd_dir / "map_units.feather").set_index(["layer", "id"])
 out = units.join(stats.set_index(["layer", "id"])).reset_index()
 
+out["layer"] = out.layer.astype("category")
 out["state"] = out.state.astype("category")
-out.to_feather(tmp_dir / "map_units_summary.feather")
+out[SUMMARY_UNIT_FIELDS].to_feather(tmp_dir / "map_units_summary.feather")

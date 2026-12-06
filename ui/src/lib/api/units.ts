@@ -4,6 +4,7 @@ import camelcaseKeys from 'camelcase-keys'
 import { API_URL } from '#lib/env.js'
 import { captureException } from '#lib/util/log.js'
 import { extractYearRemovedStats } from '#lib/util/stats.js'
+import { encodeURL } from './request'
 
 export const fetchUnitDetails = async (layer: string, id: string | number) => {
 	const url = `${API_URL}/units/${layer}/details/${id}`
@@ -36,9 +37,8 @@ export const fetchUnitDetails = async (layer: string, id: string | number) => {
 }
 
 export const searchUnits = async (layers: string[], query: string) => {
-	const url = `${API_URL}/units/search?layer=${layers.join(',')}&query=${query}`
-
 	try {
+		const url = encodeURL(`${API_URL}/units/search`, { layer: layers, query })
 		const response = await fetch(url)
 		if (response.status !== 200) {
 			throw new Error(`Failed request to ${url}: ${response.statusText}`)

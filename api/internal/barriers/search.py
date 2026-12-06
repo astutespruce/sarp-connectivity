@@ -2,9 +2,8 @@ import re
 from time import time
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from fastapi.requests import Request
-from pydantic import StringConstraints
 
 from api.data import db
 from api.logger import log, log_request
@@ -58,7 +57,7 @@ SELECT {BARRIER_SEARCH_RESULT_FIELDS} FROM hits
 
 
 @router.get("/barriers/search")
-async def search(request: Request, query: Annotated[str, StringConstraints(min_length=3)]):
+async def search(request: Request, query: Annotated[str, Query(min_length=3)]):
     """Return top 10 barriers based on text search of name fields or by SARPID
     (combined name search field created in advance)
 
