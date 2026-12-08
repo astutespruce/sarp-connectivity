@@ -112,7 +112,19 @@ dams["CriticalHabitat"] = dams.CriticalHabitat.fillna("")
 
 # export removed dams for separate API endpoint
 # NOTE: these don't have network stats for removed dams
-pd.DataFrame(dams.loc[dams.Removed, removed_dam_cols].reset_index()).to_feather(api_dir / "removed_dams.feather")
+removed_dams = pd.DataFrame(dams.loc[dams.Removed, removed_dam_cols].reset_index())
+for col in [
+    "HUC2",
+    "HUC6",
+    "HUC8",
+    "HUC10",
+    "State",
+    "County",
+    "CongressionalDistrict",
+    "StateWRA",
+]:
+    removed_dams[col] = removed_dams[col].astype("category")
+removed_dams.to_feather(api_dir / "removed_dams.feather")
 
 # Drop all dropped / duplicate dams from API / tiles
 # NOTE: excluded ones are retained but don't have networks; ones on loops are
@@ -568,7 +580,7 @@ print("Saving waterfalls networks for tiles and API")
 waterfalls.to_feather(results_dir / "waterfalls.feather")
 
 # save for API (no private barriers)
-tmp = waterfalls.loc[~waterfalls.Private, ["id"] + WF_API_FIELDS].reset_index()
+tmp = waterfalls.loc[~waterfalls.Private, ["id"] + WF_API_FIELDS].reset_index(drop=True)
 
 
 for col in [

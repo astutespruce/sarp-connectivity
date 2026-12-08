@@ -68,6 +68,9 @@ print("\n\n---------------------------------------------------------------------
 
 df = gp.read_feather(src_dir / "waterfalls.feather")
 
+# standardize "f" prefix to "wf" to match all other types
+df["SARPID"] = df.SARPID.str.replace("f", "wf")
+
 # TODO: remove once field is added to ArcGIS service
 if "PartnerID" not in df.columns:
     df["PartnerID"] = ""
