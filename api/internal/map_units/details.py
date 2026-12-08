@@ -9,15 +9,15 @@ from api.logger import log_request
 router = APIRouter()
 
 
-@router.get("/units/{layer}/details/{id}")
+@router.get("/units/{layer}/{id}")
 async def unit_details(request: Request, layer: Layers, id: str):
     log_request(request)
 
-    layer = layer.value
-
     col_expr = ", ".join(SUMMARY_UNIT_FIELDS)
 
-    match = db.sql(f"SELECT {col_expr} FROM map_units WHERE layer=? AND id=?", params=(layer, id)).fetch_arrow_table()
+    match = db.sql(
+        f"SELECT {col_expr} FROM map_units WHERE layer=? AND id=?", params=(layer.value, id)
+    ).to_arrow_table()
 
     if not len(match):
         raise HTTPException(404, detail=f"record not found for {layer}: {id}")

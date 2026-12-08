@@ -179,7 +179,7 @@
 					<div
 						class="text-sm mt-2 pt-2 italic text-center text-muted-foreground border-t border-t-grey-1"
 					>
-						...and {formatNumber(remaining)} more...
+						...and at least {formatNumber(remaining)} more...
 					</div>
 				{/if}
 			{:else}

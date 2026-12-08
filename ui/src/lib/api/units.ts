@@ -7,7 +7,7 @@ import { extractYearRemovedStats } from '#lib/util/stats.js'
 import { encodeURL } from './request'
 
 export const fetchUnitDetails = async (layer: string, id: string | number) => {
-	const url = `${API_URL}/units/${layer}/details/${id}`
+	const url = `${API_URL}/units/${layer}/${id}`
 
 	try {
 		const response = await fetch(url)
@@ -49,7 +49,7 @@ export const searchUnits = async (layers: string[], query: string) => {
 
 		return {
 			results: data.toArray().map((row) => camelcaseKeys(row)),
-			remaining: parseInt(data.schema?.metadata?.get('count') || '0', 10) - data.numRows
+			remaining: parseInt(data.schema?.metadata?.get('estimated_total') || '0', 10) - data.numRows
 		}
 	} catch (err) {
 		captureException(err as Error | string)
@@ -59,9 +59,8 @@ export const searchUnits = async (layers: string[], query: string) => {
 }
 
 export const fetchUnitList = async (layer: string, ids: string[]) => {
-	const url = `${API_URL}/units/${layer}/list?id=${ids.join(',')}`
-
 	try {
+		const url = encodeURL(`${API_URL}/units/${layer}`, { id: ids.join(',') })
 		const response = await fetch(url)
 		if (response.status !== 200) {
 			throw new Error(`Failed request to ${url}: ${response.statusText}`)

@@ -25,6 +25,11 @@ if out_db.exists():
     out_db.unlink()
 
 with duckdb.connect(str(out_db)) as con:
+    # add state lookup table
+    states = pd.DataFrame(STATES.items(), columns=["id", "name"])
+    _ = con.execute(f"CREATE TABLE states AS SELECT * from states")
+    del states
+
     for network_type in ["dams", "combined_barriers", "largefish_barriers", "smallfish_barriers", "road_crossings"]:
         print(f"Creating {network_type} table")
         df = pd.read_feather(tmp_dir / f"{network_type}.feather")
@@ -49,17 +54,6 @@ with duckdb.connect(str(out_db)) as con:
     print("Creating map units table")
     # add map units summary stats (used to lookup specific unit as well as search)
     df = pd.read_feather(tmp_dir / "map_units_summary.feather")
-
-    # join in full state name (used for calculating search keys for some units)
-    ix = df.layer.isin(["County", "State", "CongressionalDistrict"])
-    df.loc[ix, "state_name"] = df.loc[ix].state.map(STATES)
-
-    # for units with multiple states, create space delimited list of state names (used for search key)
-    ix = df.layer.isin(["HUC2", "HUC6", "HUC8", "HUC10", "HUC12"])
-    df.loc[ix, "state_name"] = df.loc[ix].state.apply(
-        lambda x: " ".join([STATES[s] for s in x.split(",") if s]).strip()
-    )
-
     _ = con.execute("CREATE TABLE map_units as SELECT * from df")
     del df
     _ = con.execute(init_map_units_query)

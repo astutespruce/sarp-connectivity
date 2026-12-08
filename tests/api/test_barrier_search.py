@@ -23,58 +23,58 @@ async def test_search_invalid_query(client, query, message):
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "sarpid,min_total_count,record_count",
+    "sarpid,estimated_total,record_count",
     [
-        ["AL1", 10000, 10],
+        ["AL1", 110, 10],
         ["f100", 100, 10],
         ["sm100", 100, 10],
-        ["cr1", 10000, 10],
+        ["cr1", 110, 10],
         ["cr176890816648663040", 1, 1],
         ["NO123", 0, 0],
     ],
 )
-async def test_search_by_SARPID(client, sarpid, min_total_count, record_count):
+async def test_search_by_SARPID(client, sarpid, estimated_total, record_count):
     response = await client.get(search_url, params={"query": sarpid})
     assert response.status_code == 200
 
     with pa.ipc.open_file(pa.BufferReader(response.content)) as reader:
         table = reader.read_all()
 
-    assert b"count" in table.schema.metadata
-    assert int(table.schema.metadata.get(b"count")) >= min_total_count
+    assert b"estimated_total" in table.schema.metadata
+    assert int(table.schema.metadata.get(b"estimated_total")) >= estimated_total
     assert len(table) == record_count
 
-    assert table.column_names == ["sarpid", "name", "river", "state", "barriertype", "lat", "lon"]
+    assert table.column_names == ["barriertype", "sarpid", "name", "river", "state", "lat", "lon"]
 
-    if min_total_count > 0:
+    if record_count > 0:
         assert table["sarpid"][0].as_py().startswith(sarpid)
 
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "name,min_total_count,record_count",
+    "name,estimated_total,record_count",
     [
-        ["mead", 6000, 10],
+        ["mead", 100, 10],
         ["meadow", 100, 25],
-        ["Lake George", 92, 25],
-        ["Little Cedar Creek Falls", 1, 1],
+        ["Lake George", 100, 25],
+        ["Little Cedar Creek Falls", 0, 3],
         ["totallyunexpected", 0, 0],
     ],
 )
-async def test_search_by_name(client, name, min_total_count, record_count):
+async def test_search_by_name(client, name, estimated_total, record_count):
     response = await client.get(search_url, params={"query": name})
     assert response.status_code == 200
 
     with pa.ipc.open_file(pa.BufferReader(response.content)) as reader:
         table = reader.read_all()
 
-    assert b"count" in table.schema.metadata
-    assert int(table.schema.metadata.get(b"count")) >= min_total_count
+    assert b"estimated_total" in table.schema.metadata
+    assert int(table.schema.metadata.get(b"estimated_total")) >= estimated_total
     assert len(table) == record_count
 
-    assert table.column_names == ["sarpid", "name", "river", "state", "barriertype", "lat", "lon"]
+    assert table.column_names == ["barriertype", "sarpid", "name", "river", "state", "lat", "lon"]
 
-    if min_total_count > 0:
+    if record_count > 0:
         target = table["name"][0].as_py().lower() + " " + table["river"][0].as_py().lower()
         for word in name.lower().split(" "):
             assert word in target

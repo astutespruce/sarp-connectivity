@@ -188,7 +188,7 @@ export const searchBarriers = async (query: string) => {
 
 		return {
 			results: data.toArray(),
-			remaining: parseInt(data.schema!.metadata!.get('count')!, 10) - data.numRows
+			remaining: parseInt(data.schema!.metadata!.get('estimated_total')!, 10) - data.numRows
 		}
 	} catch (err) {
 		captureException(err as Error | string)

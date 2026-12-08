@@ -7,7 +7,8 @@ CREATE TABLE search_barriers(
     lat float,
     lon float,
     priority UTINYINT,
-    search_key varchar
+    search_key varchar,
+    trigram_mask UBIGINT
 );
 
 -- insert combined set of dams, surveyed road crossings (small_barriers), waterfalls, unsurveyed road crossings (road_crossings)
@@ -71,13 +72,22 @@ ORDER BY
     priority,
     sarpid;
 
--- create lowercased search key for name search
+-- create lowercased search key for name search (set fields null if they are empty so they are skipped by concat)
 UPDATE
     search_barriers
 SET
-    search_key = lcase(concat_ws(' ', name, river))
+    search_key = lcase(concat_ws(' ', NULLIF(search_barriers.name, ''), NULLIF(river, ''), states.name))
+FROM
+    states
+WHERE (search_barriers.name != '' OR river != '')
+    AND search_barriers.state = states.id;
+
+UPDATE
+    search_barriers
+SET
+    trigram_mask = COALESCE(list_reduce(list_transform(generate_series(1, length(search_key) - 2), lambda i: 1::UBIGINT <<(md5_number_lower(substr(search_key, i, 3)) & 63)), lambda acc, x: acc | x), 0::UBIGINT)
 WHERE
-    name != '' and river != '';
+    search_key != '';
 
 CREATE UNIQUE INDEX search_barriers_sarpid_index ON search_barriers(sarpid);
 
