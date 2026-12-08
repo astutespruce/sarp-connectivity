@@ -5,7 +5,7 @@
 	import { CONTACT_EMAIL, NACC_HOME_URL } from '#lib/env.js'
 	import { HOST_URL } from '#lib/env.js'
 	import { SITE_NAME } from '#lib/config/constants.js'
-	import { MAP_SERVICES, dataDate, dataVersion } from '#lib/config/constants.js'
+	import { AGOL_SERVICE, dataDate, dataVersion } from '#lib/config/constants.js'
 	import { HeaderImage } from '#lib/components/image/index.js'
 </script>
 
@@ -191,12 +191,14 @@
 				<a
 					href="https://southeastaquatics.net/sarps-programs/aquatic-connectivity-program-act"
 					target="_blank"
-					rel="external">Southeast Aquatic Resources Partnership</a
+					rel="external"
 				>
+					Southeast Aquatic Resources Partnership
+				</a>
 				(SARP) and the
-				<a href="https://www.fishhabitat.org/" target="_blank" rel="external"
-					>National Fish Habitat Partnership</a
-				>
+				<a href="https://www.fishhabitat.org/" target="_blank" rel="external">
+					National Fish Habitat Partnership
+				</a>
 				(NFHP). [Downloaded {new Date().toLocaleDateString()}
 				from
 				<a href={HOST_URL} target="_blank" rel="external">
@@ -209,30 +211,12 @@
 
 		<div>
 			<h2>How can I access map services to display barriers in a GIS application?</h2>
-			<p>
-				If you would like to access map services of a recent version of the aquatic barriers and
-				connectivity results (may not match the exact version here), you can import one of the
-				following connectivity analysis map services into your GIS tool of choice:
-			</p>
-
-			<ul class="mt-2">
-				<li>
-					<a href={MAP_SERVICES.dams} target="_blank" rel="external">Dams</a> based on networks that
-					are cut by dams and waterfalls.
-				</li>
-				<li>
-					<a href={MAP_SERVICES.small_barriers} target="_blank" rel="external">
-						Surveyed road/stream crossings
-					</a>
-					based on networks that are cut by dams, waterfalls, and surveyed road/stream crossings.
-				</li>
-				<li>
-					<a href={MAP_SERVICES.combined_barriers} target="_blank" rel="external">
-						Dams & surveyed road/stream crossings
-					</a>
-					based on networks that are cut by dams, waterfalls, and surveyed road/stream crossings.
-				</li>
-			</ul>
+			To access an ArcGIS map service of a recent version of these barriers and associated connectivity
+			results,
+			<a href={AGOL_SERVICE} target="_blank" rel="external"> click here </a>.
+			<div class="text-sm mt-2 text-muted-foreground">
+				Note: may not match the exact version available for download in this tool
+			</div>
 		</div>
 
 		<hr />

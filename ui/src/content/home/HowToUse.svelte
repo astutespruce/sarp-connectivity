@@ -3,7 +3,7 @@
 	import PrioritizeIcon from '@lucide/svelte/icons/search-check'
 
 	import { resolve } from '$app/paths'
-	import { MAP_SERVICES } from '#lib/config/constants.js'
+	import { AGOL_SERVICE } from '#lib/config/constants.js'
 	import { Button } from '#lib/components/ui/button/index.js'
 </script>
 
@@ -93,29 +93,13 @@
 	</div>
 </div>
 
-<h4 class="text-xl mt-12">Map services</h4>
+<h4 class="text-xl mt-12">Map service</h4>
 
-<p class="mt-2">
-	If you would like to access map services of a recent version of the aquatic barriers and
-	connectivity results (may not match the exact version here), you can import one of the following
-	connectivity analysis map services into your GIS tool of choice:
-</p>
-
-<ul class="list-disc list-outside pl-8 mt-2 [&>li+li]:mt-2">
-	<li>
-		<a href={MAP_SERVICES.dams} target="_blank" rel="external">Dams</a> based on networks that are cut
-		by dams and waterfalls.
-	</li>
-	<li>
-		<a href={MAP_SERVICES.small_barriers} target="_blank" rel="external">
-			Surveyed road crossings
-		</a>
-		based on networks that are cut by dams, waterfalls, and surveyed crossings.
-	</li>
-	<li>
-		<a href={MAP_SERVICES.combined_barriers} target="_blank" rel="external">
-			Dams & surveyed road crossings
-		</a>
-		based on networks that are cut by dams, waterfalls, and surveyed crossings.
-	</li>
-</ul>
+<div class="mt-2">
+	To access an ArcGIS map service of a recent version of these barriers and associated connectivity
+	results,
+	<a href={AGOL_SERVICE} target="_blank" rel="external"> click here </a>.
+	<div class="text-sm mt-2 text-muted-foreground">
+		Note: may not match the exact version available for download in this tool
+	</div>
+</div>

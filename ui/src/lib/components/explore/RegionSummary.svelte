@@ -3,7 +3,7 @@
 	import { SvelteSet } from 'svelte/reactivity'
 
 	import { resolve } from '$app/paths'
-	import { MAP_SERVICES, barrierTypeLabels } from '#lib/config/constants.js'
+	import { AGOL_SERVICE, barrierTypeLabels } from '#lib/config/constants.js'
 	import type { BarrierTypePlural } from '#lib/config/types.js'
 	import { formatNumber } from '#lib/util/format.js'
 	import { Downloader } from '#lib/components/download/index.js'
@@ -204,7 +204,7 @@
 			<div class="mt-8">
 				To access an ArcGIS map service of a recent version of these barriers and associated
 				connectivity results,
-				<a href={MAP_SERVICES[barrierType as keyof typeof MAP_SERVICES]}> click here </a>.
+				<a href={AGOL_SERVICE} target="_blank" rel="external"> click here </a>.
 				<div class="text-sm mt-2 text-muted-foreground">
 					Note: may not match the exact version available for download in this tool
 				</div>
