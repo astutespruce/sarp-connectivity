@@ -1,6 +1,9 @@
-import pyarrow as pa
+from time import time
+from typing import Annotated
+
 import pyarrow.compute as pc
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Path
+from fastapi.exceptions import RequestValidationError
 from fastapi.requests import Request
 
 from api.constants import (
@@ -10,10 +13,21 @@ from api.constants import (
     SB_FILTER_FIELDS,
     FullySupportedBarrierTypes,
 )
-from api.dependencies import get_filter_params, get_unit_ids
-from api.lib.extract import extract_records
+from api.data import db
+from api.dependencies import get_filters
 from api.logger import log, log_request
 from api.response import arrow_response
+
+# NOTE: BarrierType is used for counting barriers by type after applying filters
+FILTER_FIELDS = {
+    "dams": DAM_FILTER_FIELDS,
+    "small_barriers": SB_FILTER_FIELDS,
+    "combined_barriers": ["BarrierType"] + COMBINED_FILTER_FIELDS,
+    "largefish_barriers": ["BarrierType"] + COMBINED_FILTER_FIELDS,
+    "smallfish_barriers": ["BarrierType"] + COMBINED_FILTER_FIELDS,
+    "road_crossings": ROAD_CROSSING_FILTER_FIELDS,
+}
+
 
 router = APIRouter()
 
@@ -21,72 +35,58 @@ router = APIRouter()
 @router.get("/{barrier_type}/query")
 async def query(
     request: Request,
-    barrier_type: FullySupportedBarrierTypes,
-    unit_ids: get_unit_ids = Depends(),
-    filters: get_filter_params = Depends(),
+    barrier_type: Annotated[FullySupportedBarrierTypes, Path()],
+    sql_filters: Annotated[tuple[list[str], list], Depends(get_filters)],
 ):
-    """Return subset of barrier_type based on summary unit ids within layer.
-
-    Path parameters:
-    layer : one of LAYERS
-
-    Query parameters:
-    id: list of ids
-    """
-
     log_request(request)
 
-    if len(unit_ids) == 0 and len(filters) == 0:
-        raise HTTPException(
-            400,
-            detail="At least one summary unit layer must have ids present or at least one filter must be defined",
+    start = time()
+
+    table_name = barrier_type.value
+
+    filter_conditions, filter_params = sql_filters
+    if len(filter_conditions) == 0:
+        raise RequestValidationError(
+            [
+                {
+                    "type": "value_error",
+                    "loc": ["query"],
+                    "msg": "At least one summary unit layer must have ids present or at least one filter must be defined",
+                    "input": None,
+                }
+            ]
         )
 
-    barrier_type = barrier_type.value
-
-    filter_fields = None
-    match barrier_type:
-        case "dams":
-            filter_fields = DAM_FILTER_FIELDS
-        case "small_barriers":
-            filter_fields = SB_FILTER_FIELDS
-        case "combined_barriers" | "largefish_barriers" | "smallfish_barriers":
-            # NOTE: BarrierType is used for counting barriers by type after
-            # applying filters
-            filter_fields = ["BarrierType"] + COMBINED_FILTER_FIELDS
-        case "road_crossings":
-            filter_fields = ROAD_CROSSING_FILTER_FIELDS
-
-        case _:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=f"query is not supported for {barrier_type}"
-            )
-
     # always extract ranked barriers unless type is road_crossings (not applicable)
-    df = extract_records(
-        barrier_type,
-        unit_ids=unit_ids,
-        filters=filters,
-        columns=["id", "lon", "lat"] + filter_fields,
-        ranked_only=barrier_type != "road_crossings",
+    if table_name != "road_crossings":
+        filter_conditions.append("Ranked=TRUE")
+
+    where = " AND ".join(filter_conditions)
+
+    ### Extract bounds into comma-delimited list with 5 decimal places
+    bounds_query = f"""
+    SELECT FORMAT(
+        '{{:.7g}},{{:.7g}},{{:.7g}},{{:.7g}}',
+        MIN("lon"), MIN("lat"), MAX("lon"), MAX("lat")
     )
+    FROM {table_name}
+    WHERE {where}
+    """
+    bounds = db.sql(bounds_query, params=filter_params).fetchall()[0][0] or ""
 
-    # extract extent
-    xmin, xmax = pc.min_max(df["lon"]).as_py().values()
-    ymin, ymax = pc.min_max(df["lat"]).as_py().values()
-    bounds = [xmin, ymin, xmax, ymax]
+    ### Extract cartesian product of counts of unique values across all filter columns
+    col_expr = ", ".join(FILTER_FIELDS[table_name])
+    counts_query = f"""
+    SELECT {col_expr}, CAST(COUNT("id") AS UINTEGER) AS _count FROM {table_name}
+    WHERE {where}
+    GROUP BY {col_expr}
+    """
 
-    # group by filter fields
-    counts = df.group_by(filter_fields).aggregate([("id", "count")])
-    schema = counts.schema
-    # cast count to uint32
-    fields = [pa.field("id_count", "uint32") if c == "id_count" else schema.field(c) for c in schema.names]
-    counts = counts.cast(pa.schema(fields))
-
-    counts = counts.rename_columns(["_count" if c == "id_count" else c for c in counts.column_names])
+    counts = db.sql(counts_query, params=filter_params).to_arrow_table().combine_chunks()
+    num_records = pc.sum(counts["_count"]).as_py() if len(counts) else 0
 
     log.info(
-        f"query selected {len(df):,} {barrier_type.replace('_', ' ')} ({len(counts):,} unique combinations of fields)"
+        f"query selected {num_records:,} {table_name.replace('_', ' ')} ({len(counts):,} unique combinations of fields) in {time() - start:}s"
     )
 
-    return arrow_response(counts, {"bounds": ",".join(str(v for v in bounds))})
+    return arrow_response(counts, {"bounds": bounds})

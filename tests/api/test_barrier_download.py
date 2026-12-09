@@ -4,16 +4,20 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
+import pyarrow as pa
 import pytest
-from pyarrow.csv import read_csv
+from pyarrow.csv import ConvertOptions, read_csv
 
-from api.constants import STATES
+from api.constants import CUSTOM_TIER_FIELDS, STATES
 from api.settings import CUSTOM_DOWNLOAD_DIR
 
 DELAY = 0.5  # seconds
 POLL_ATTEMPTS = 30
 TMP_DIR = Path("/tmp/sarp-download-test")
 TMP_DIR.mkdir(exist_ok=True)
+
+
+download_url = "/api/v1/internal/{barrier_type}/csv"
 
 
 def get_csv_filename(barrier_type):
@@ -46,21 +50,56 @@ def extract_csv(barrier_type, zip_filename):
         buffer.write(zf.read(get_csv_filename(barrier_type)))
 
     buffer.seek(0)
-    return read_csv(buffer).to_pandas()
+    return read_csv(
+        buffer, convert_options=ConvertOptions(column_types={"HUC6": pa.string(), "HUC12": pa.string()})
+    ).to_pandas()
 
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "barrier_type",
-    ["dams", "small_barriers", "combined_barriers", "smallfish_barriers", "largefish_barriers", "road_crossings"],
+    "barrier_type,params,message,field",
+    [
+        ["INVALID", None, "enum", "barrier_type"],
+        ["dams", {"INVALID": None}, "value_error", "query"],
+        # must provide at least one id
+        ["dams", {"HUC2": None}, "too_short", "HUC2"],
+        ["dams", {"HUC2": "01", "custom_rank": "INVALID"}, "bool_parsing", "custom_rank"],
+        ["dams", {"HUC2": "01", "ranked_only": "INVALID"}, "bool_parsing", "ranked_only"],
+        ["dams", {"HUC2": "01", "sort": "INVALID"}, "enum", "sort"],
+    ],
 )
-@pytest.mark.parametrize("state", ["VI"])
-async def test_small_download(client, barrier_type, state):
-    try:
-        # TODO: other params
-        response = await client.post(f"/api/v1/internal/{barrier_type}/csv", params={"State": state})
-        assert response.status_code == 200
+async def test_barrier_download_invalid(client, barrier_type, params, message, field):
+    response = await client.post(download_url.format(barrier_type=barrier_type), params=params)
+    assert response.status_code == 422
+    detail = response.json()["detail"][0]
+    assert detail["type"] == message
+    assert detail["loc"][-1] == field
 
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "barrier_type,params",
+    [
+        ["dams", {"HUC6": "010100"}],
+        ["dams", {"HUC6": "010100", "ranked_only": True}],
+        ["dams", {"HUC6": "010100", "ranked_only": True, "custom_rank": True}],
+        ["dams", {"HUC6": "010100", "percentunalteredclass": "3,4"}],
+        ["dams", {"HUC6": "010100,010200"}],
+        ["dams", {"HUC6": "010100", "removed": 1}],
+        ["dams", {"HUC6": "010100", "gainmilesclass": 1}],
+        ["dams", {"HUC6": "010100", "gainmilesclass": 1, "barrierownertype": 4}],
+        ["dams", {"HUC6": "171100", "disadvantagedcommunity": "tribal"}],
+        ["dams", {"HUC6": "171100", "disadvantagedcommunity": "tribal,tract"}],
+        ["small_barriers", {"HUC6": "010100"}],
+        ["combined_barriers", {"HUC6": "010100"}],
+        ["road_crossings", {"HUC12": "180201230102"}],
+    ],
+)
+async def test_barrier_download_immediate(client, barrier_type, params):
+    response = await client.post(download_url.format(barrier_type=barrier_type), params=params)
+    assert response.status_code == 200
+
+    try:
         path = response.json().get("path")
         assert path
 
@@ -72,7 +111,10 @@ async def test_small_download(client, barrier_type, state):
         verify_zip_contents(barrier_type, zip_filename)
 
         df = extract_csv(barrier_type, zip_filename)
-        assert np.array_equal(df.State.unique(), [STATES[state]])
+
+        unit_field = [x for x in params.keys() if x.startswith("HUC")][0]
+
+        assert set(df[unit_field].unique()) == set(params[unit_field].split(","))
 
     finally:
         # cleanup any files created above
@@ -88,24 +130,25 @@ async def test_small_download(client, barrier_type, state):
 # NOTE: this needs to use a state that is over the threshold (MAX_IMMEDIATE_DOWNLOAD_RECORDS)
 # for each type
 @pytest.mark.parametrize(
-    "barrier_type,state",
+    "barrier_type,params",
     [
-        ("dams", "AR"),
-        ("small_barriers", "OR"),
-        ("combined_barriers", "AR"),
-        ("smallfish_barriers", "AR"),
-        ("largefish_barriers", "AR"),
-        ("road_crossings", "PR"),
+        ["dams", {"State": "AR"}],
+        ["dams", {"State": "AR", "ranked_only": True}],
+        ["dams", {"State": "AR", "ranked_only": True, "custom_rank": True}],
+        ["dams", {"State": "AR", "percentunalteredclass": "3,4"}],
+        ["small_barriers", {"State": "OR"}],
+        ["combined_barriers", {"State": "AR"}],
+        ["smallfish_barriers", {"State": "AR"}],
+        ["largefish_barriers", {"State": "AR"}],
+        ["road_crossings", {"State": "PR"}],
     ],
 )
-async def test_large_download(client, barrier_type, state):
-    # TODO: other params
+async def test_barrier_download_background_task(client, barrier_type, params):
     try:
-        response = await client.post(f"/api/v1/internal/{barrier_type}/csv", params={"State": state})
+        response = await client.post(f"/api/v1/internal/{barrier_type}/csv", params=params)
         assert response.status_code == 200
 
-        data = response.json()
-        job_id = data["job"]
+        job_id = response.json()["job"]
 
         # poll until job is done
         for i in range(POLL_ATTEMPTS):
@@ -131,7 +174,9 @@ async def test_large_download(client, barrier_type, state):
                 verify_zip_contents(barrier_type, zip_filename)
 
                 df = extract_csv(barrier_type, zip_filename)
-                assert np.array_equal(df.State.unique(), [STATES[state]])
+                assert np.array_equal(df.State.unique(), [STATES[params["State"]]])
+                if params.get("custom_rank"):
+                    assert len(set(CUSTOM_TIER_FIELDS).difference(df.columns)) == 0
 
                 break
 

@@ -26,7 +26,7 @@ async def test_search_invalid_query(client, query, message):
     "sarpid,estimated_total,record_count",
     [
         ["AL1", 110, 10],
-        ["f100", 100, 10],
+        ["wf100", 100, 10],
         ["sm100", 100, 10],
         ["cr1", 110, 10],
         ["cr176890816648663040", 1, 1],
