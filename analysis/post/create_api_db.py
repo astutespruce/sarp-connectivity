@@ -31,6 +31,7 @@ with duckdb.connect(str(out_db)) as con:
     _ = con.execute(f"CREATE TABLE states AS SELECT * from states")
     del states
 
+    # removed dams are used by public API
     df = pd.read_feather(tmp_dir / "removed_dams.feather")
     _ = con.execute(f"CREATE TABLE removed_dams AS SELECT * from df")
 
@@ -48,10 +49,6 @@ with duckdb.connect(str(out_db)) as con:
         .sort_values(by=["network_type", "SARPID"])
         .reset_index(drop=True)
     )
-
-    # FIXME: remove on next run of prepp
-    if df.SARPID.str.startswith("f").any():
-        df["SARPID"] = df.SARPID.str.replace("f", "wf")
 
     _ = con.execute(f"CREATE TABLE waterfalls AS SELECT * from df")
     del df

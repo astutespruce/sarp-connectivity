@@ -21,12 +21,12 @@ OPTIONAL_NUMERIC_COLS = ["FlowsToOcean", "FlowsToGreatLakes", "BrookTroutPortfol
 
 
 EXPORT_FIELDS = {
-    "dams": ["id"] + DAM_EXPORT_FIELDS,
-    "small_barriers": ["id"] + SB_EXPORT_FIELDS,
-    "combined_barriers": ["id"] + COMBINED_EXPORT_FIELDS,
-    "largefish_barriers": ["id"] + COMBINED_EXPORT_FIELDS,
-    "smallfish_barriers": ["id"] + COMBINED_EXPORT_FIELDS,
-    "road_crossings": ["id"] + ROAD_CROSSING_EXPORT_FIELDS,
+    "dams": DAM_EXPORT_FIELDS,
+    "small_barriers": SB_EXPORT_FIELDS,
+    "combined_barriers": COMBINED_EXPORT_FIELDS,
+    "largefish_barriers": COMBINED_EXPORT_FIELDS,
+    "smallfish_barriers": COMBINED_EXPORT_FIELDS,
+    "road_crossings": ROAD_CROSSING_EXPORT_FIELDS,
 }
 
 
@@ -38,7 +38,8 @@ def extract_for_download(
     sort: Scenarios,
 ):
     table_name = barrier_type.value
-    col_expr = ", ".join([c for c in EXPORT_FIELDS[table_name] if c not in CUSTOM_TIER_FIELDS])
+    # NOTE: add id here so it can be used as join for tiers but drop before final return
+    col_expr = ", ".join([c for c in ["id"] + EXPORT_FIELDS[table_name] if c not in CUSTOM_TIER_FIELDS])
 
     query = f"SELECT {col_expr} FROM {table_name} WHERE {where}"
     table = db.sql(query, params=filter_params).to_arrow_table().combine_chunks()

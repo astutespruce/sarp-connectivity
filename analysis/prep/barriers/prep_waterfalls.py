@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
+import pyarrow.dataset
 import shapely
 from pyogrio import write_dataframe
 
@@ -68,8 +69,6 @@ print("\n\n---------------------------------------------------------------------
 
 df = gp.read_feather(src_dir / "waterfalls.feather")
 
-# standardize "f" prefix to "wf" to match all other types
-df["SARPID"] = df.SARPID.str.replace("f", "wf")
 
 # TODO: remove once field is added to ArcGIS service
 if "PartnerID" not in df.columns:
@@ -132,12 +131,12 @@ df.loc[drop_ix, "log"] = f"dropped: ManualReview one of {DROP_MANUALREVIEW}"
 drop_ix = df.SARPID.isin(
     [
         # Celilo Falls are drowned by backwaters of Dalles dam
-        "f720",
-        "f5117",
-        "f9785",
-        "f9827",
-        "f10666",
-        "f10925",
+        "wf720",
+        "wf5117",
+        "wf9785",
+        "wf9827",
+        "wf10666",
+        "wf10925",
     ]
 )
 df.loc[drop_ix, "dropped"] = True
@@ -422,6 +421,6 @@ snapped_waterfalls["HUC2"] = snapped_waterfalls.HUC2.astype(pd.CategoricalDtype(
 
 print(f"Serializing {len(snapped_waterfalls)} snapped waterfalls")
 snapped_waterfalls.to_feather(snapped_dir / "waterfalls.feather")
-write_dataframe(df, qa_dir / "snapped_waterfalls.fgb")
+write_dataframe(snapped_waterfalls, qa_dir / "snapped_waterfalls.fgb")
 
 print(f"All done in {time() - start:.2f}s")

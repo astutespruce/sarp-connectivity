@@ -95,7 +95,6 @@ nhd_dir = data_dir / "nhd"
 barriers_dir = data_dir / "barriers"
 src_dir = barriers_dir / "source"
 master_dir = barriers_dir / "master"
-api_dir = data_dir / "api"
 snapped_dir = barriers_dir / "snapped"
 qa_dir = barriers_dir / "qa"
 
@@ -348,7 +347,6 @@ df["SE_AOP"] = df.SE_AOP.map(SE_AOP_TO_DOMAIN).astype("int8")
 # Cleanup ProtocolUsed
 df["ProtocolUsed"] = (
     df.ProtocolUsed.str.strip(".\r\n")
-    .str.replace("  ", "")
     .replace("<Null>", "")
     .str.replace("Protocol", "", case=False)
     .str.replace("Judgment", "judgement", case=False)

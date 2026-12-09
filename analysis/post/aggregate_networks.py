@@ -39,6 +39,19 @@ from api.lib.domains import unpack_domains
 from api.metadata import get_readme, get_terms
 from api.settings import LOGO_PATH
 
+# NOTE: these are included in the API outputs for use in export_barriers.py but are NOT included in the API response or download!
+PRIORITY_FIELDS = ["ActiveList", "KeepOnActiveList"]
+
+EXPORT_FIELDS = {
+    "dams": DAM_EXPORT_FIELDS,
+    "small_barriers": SB_EXPORT_FIELDS,
+    "combined_barriers": COMBINED_EXPORT_FIELDS,
+    "largefish_barriers": COMBINED_EXPORT_FIELDS,
+    "smallfish_barriers": COMBINED_EXPORT_FIELDS,
+    "road_crossings": ROAD_CROSSING_EXPORT_FIELDS,
+}
+
+
 # NOTE: no need to aggregate stats for full / dams-only networks
 network_types = [t for t in NETWORK_TYPES if t not in {"full", "dams_only", "artificial_barriers"}]
 
@@ -46,12 +59,10 @@ start = time()
 
 data_dir = Path("data")
 barriers_dir = data_dir / "barriers/master"
-api_dir = data_dir / "api"
-api_dir.mkdir(exist_ok=True, parents=True)
 results_dir = data_dir / "barriers/networks"
 results_dir.mkdir(exist_ok=True, parents=True)
-zip_dir = api_dir / "downloads"
-zip_dir.mkdir(exist_ok=True)
+zip_dir = data_dir / "api/downloads"
+zip_dir.mkdir(exist_ok=True, parents=True)
 tmp_dir = Path("/tmp/sarp/api")
 tmp_dir.mkdir(exist_ok=True)
 
@@ -114,6 +125,7 @@ dams["CriticalHabitat"] = dams.CriticalHabitat.fillna("")
 # NOTE: these don't have network stats for removed dams
 removed_dams = pd.DataFrame(dams.loc[dams.Removed, removed_dam_cols].reset_index())
 for col in [
+    "StreamSizeClass",
     "HUC2",
     "HUC6",
     "HUC8",
@@ -124,7 +136,7 @@ for col in [
     "StateWRA",
 ]:
     removed_dams[col] = removed_dams[col].astype("category")
-removed_dams.to_feather(api_dir / "removed_dams.feather")
+removed_dams.to_feather(tmp_dir / "removed_dams.feather")
 
 # Drop all dropped / duplicate dams from API / tiles
 # NOTE: excluded ones are retained but don't have networks; ones on loops are
@@ -180,7 +192,7 @@ print("Saving dams for tiles and API")
 dams.reset_index().to_feather(results_dir / "dams.feather")
 
 # save for API (no private barriers)
-tmp = dams.loc[~dams.Private, DAM_API_FIELDS].reset_index()
+tmp = dams.loc[~dams.Private, DAM_API_FIELDS + PRIORITY_FIELDS].reset_index()
 
 # use categoricals to save space
 for col in [
@@ -221,7 +233,8 @@ tmp["id"] = tmp.id.astype("uint32")
 # add report URL
 tmp["URL"] = "https://tool.aquaticbarriers.org/report/dams/" + tmp.SARPID
 
-tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(api_dir / "dams.feather")
+# NOTE: we have to drop duplicate SARPIDs because of unique key requirement in DuckDB
+tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(tmp_dir / "dams.feather")
 
 
 #########################################################################################
@@ -299,7 +312,7 @@ print("Saving small barriers for tiles and API")
 small_barriers.reset_index().to_feather(results_dir / "small_barriers.feather")
 
 # save for API (no private barriers)
-tmp = small_barriers.loc[~small_barriers.Private, SB_API_FIELDS].reset_index()
+tmp = small_barriers.loc[~small_barriers.Private, SB_API_FIELDS + PRIORITY_FIELDS].reset_index()
 
 # use categoricals to save space
 for col in [
@@ -340,7 +353,7 @@ tmp["id"] = tmp.id.astype("uint32")
 tmp["URL"] = "https://tool.aquaticbarriers.org/report/combined_barriers/" + tmp.SARPID
 
 tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(
-    api_dir / "small_barriers.feather"
+    tmp_dir / "small_barriers.feather"
 )
 
 #########################################################################################
@@ -475,7 +488,7 @@ for network_type in ["combined_barriers", "largefish_barriers", "smallfish_barri
     scenario_results.reset_index().to_feather(results_dir / f"{network_type}.feather")
 
     # save for API (no private barriers)
-    tmp = scenario_results.loc[~scenario_results.Private, COMBINED_API_FIELDS].reset_index()
+    tmp = scenario_results.loc[~scenario_results.Private, COMBINED_API_FIELDS + PRIORITY_FIELDS].reset_index()
     # use categoricals to save space
     for col in [
         "BarrierType",
@@ -515,7 +528,7 @@ for network_type in ["combined_barriers", "largefish_barriers", "smallfish_barri
     tmp["URL"] = f"https://tool.aquaticbarriers.org/report/{network_type}/" + tmp.SARPID
 
     tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(
-        api_dir / f"{network_type}.feather"
+        tmp_dir / f"{network_type}.feather"
     )
 
 
@@ -617,7 +630,7 @@ verify_domains(tmp)
 tmp["id"] = tmp.id.astype("uint32")
 
 
-tmp.sort_values(by=["SARPID", "network_type"]).reset_index(drop=True).to_feather(api_dir / "waterfalls.feather")
+tmp.sort_values(by=["SARPID", "network_type"]).reset_index(drop=True).to_feather(tmp_dir / "waterfalls.feather")
 
 
 #########################################################################################
@@ -674,7 +687,7 @@ verify_domains(tmp)
 # downcast id to uint32 or it breaks in UI
 tmp["id"] = tmp.id.astype("uint32")
 tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(
-    api_dir / "road_crossings.feather"
+    tmp_dir / "road_crossings.feather"
 )
 
 
@@ -687,29 +700,19 @@ unit_ids = {"State": np.array(sorted(STATES.keys()))}
 for barrier_type in ["dams", "small_barriers", "combined_barriers", "road_crossings"]:
     print(f"Creating {zip_dir}/{barrier_type}.zip...")
 
-    warnings = None
+    columns = [c for c in EXPORT_FIELDS[barrier_type] if c not in CUSTOM_TIER_FIELDS]
 
-    columns = ["id"]
-    match barrier_type:
-        case "dams":
-            columns += DAM_EXPORT_FIELDS
-        case "small_barriers":
-            columns += SB_EXPORT_FIELDS
-        case "combined_barriers" | "largefish_barriers" | "smallfish_barriers":
-            columns += COMBINED_EXPORT_FIELDS
-        case "road_crossings":
-            columns += ROAD_CROSSING_EXPORT_FIELDS
-            warnings = "this dataset includes road/stream crossings (potential barriers) derived from the USGS Road Crossings dataset (2022) or USFS National Road / Stream crossings dataset (2024) that have not yet been surveyed for impacts to aquatic organisms.  These only include those that were snapped to the aquatic network and should not be taken as a comprehensive survey of all possible road-related barriers."
-
-    columns = [c for c in columns if c not in CUSTOM_TIER_FIELDS]
-
-    df = dataset(api_dir / f"{barrier_type}.feather", format="feather").to_table(columns=columns).combine_chunks()
+    df = dataset(tmp_dir / f"{barrier_type}.feather", format="feather").to_table(columns=columns).combine_chunks()
     if barrier_type != "road_crossings":
         df = df.sort_by([("HasNetwork", "descending")])
 
-    df = unpack_domains(df.drop(["id"]))
+    df = unpack_domains(df)
 
     ### Get metadata
+    warnings = None
+    if barrier_type == "road_crossings":
+        warnings = "this dataset includes road/stream crossings (potential barriers) derived from the USGS Road Crossings dataset (2022) or USFS National Road / Stream crossings dataset (2024) that have not yet been surveyed for impacts to aquatic organisms.  These only include those that were snapped to the aquatic network and should not be taken as a comprehensive survey of all possible road-related barriers."
+
     readme = get_readme(
         filename=filename,
         barrier_type=barrier_type,

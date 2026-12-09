@@ -1288,7 +1288,7 @@ snapped_dams["HUC2"] = snapped_dams.HUC2.astype(pd.CategoricalDtype(categories=h
 print(f"Serializing {len(snapped_dams):,} snapped dams")
 
 snapped_dams.to_feather(snapped_dir / "dams.feather")
-write_dataframe(df, qa_dir / "snapped_dams.fgb")
+write_dataframe(snapped_dams, qa_dir / "snapped_dams.fgb")
 
 
 print(f"All done in {time() - start:.2f}s")
