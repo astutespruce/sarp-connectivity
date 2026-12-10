@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.requests import Request
 
 from api.constants import Layers
-from api.data import db
+from api.db import DuckDBConnection
 from api.logger import log_request
 from api.response import arrow_response
 
@@ -14,7 +14,12 @@ router = APIRouter()
 
 
 @router.get("/units/{layer}")
-async def unit_list(request: Request, layer: Layers, id: Annotated[str, Query()]):
+async def unit_list(
+    db: DuckDBConnection,
+    request: Request,
+    layer: Layers,
+    id: Annotated[str, Query()],
+):
     """Return list of units within a layer by ID
 
     Query parameters:

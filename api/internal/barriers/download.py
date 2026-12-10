@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from pyarrow.csv import write_csv
 
 from api.constants import Formats, FullySupportedBarrierTypes, Scenarios
-from api.data import db
+from api.db import DuckDBConnection, get_db_background_task
 from api.dependencies import get_filters, get_unit_ids
 from api.lib.download import extract_for_download
 from api.lib.progress import get_progress, set_progress
@@ -41,6 +41,7 @@ download_prefix = "/api/v1" if PROVIDE_DOWNLOAD_ENDPOINTS else ""
 
 @router.post("/{barrier_type}/{format}")
 async def download(
+    db: DuckDBConnection,
     request: Request,
     barrier_type: Annotated[FullySupportedBarrierTypes, PathParam()],
     sql_filters: Annotated[tuple[list[str], list], Depends(get_filters)],
@@ -128,7 +129,7 @@ async def download(
     if table_name == "road_crossings":
         warnings = "this dataset includes road/stream crossings (potential barriers) derived\nfrom the USGS Road Crossings dataset (2022), USFS National Road / Stream crossings dataset (2024), and other data sources\nthat have not yet been surveyed for impacts to aquatic organisms.  Unsurveyed\ncrossings are limited to those that were snapped to the aquatic network and should\nnot be taken as a comprehensive survey of all possible road-related barriers."
 
-    table = extract_for_download(barrier_type, where, filter_params, custom_rank=custom_rank, sort=sort)
+    table = extract_for_download(db, barrier_type, where, filter_params, custom_rank=custom_rank, sort=sort)
 
     tmp_dir = Path(tempfile.mkdtemp(dir=CUSTOM_DOWNLOAD_DIR))
     # grant permissions to Caddy to read from this directory; the default is too restrictive
@@ -188,13 +189,15 @@ async def custom_download_task(
 ):
     await set_progress(ctx["redis"], ctx["job_id"], "0", "Extracting data")
 
-    table = extract_for_download(
-        barrier_type,
-        where=where,
-        filter_params=filter_params,
-        custom_rank=custom_rank,
-        sort=sort,
-    )
+    with get_db_background_task() as db:
+        table = extract_for_download(
+            db,
+            barrier_type,
+            where=where,
+            filter_params=filter_params,
+            custom_rank=custom_rank,
+            sort=sort,
+        )
 
     await set_progress(ctx["redis"], ctx["job_id"], "50", "Creating zip file")
 

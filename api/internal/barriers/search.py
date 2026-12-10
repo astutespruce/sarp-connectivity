@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.requests import Request
 
-from api.data import db
+from api.db import DuckDBConnection
 from api.lib.search import calculate_trigram_mask
 from api.logger import log, log_request
 from api.response import arrow_response
@@ -97,7 +97,11 @@ ORDER BY
 
 
 @router.get("/barriers/search")
-async def search(request: Request, query: Annotated[str, Query(min_length=3)]):
+async def search(
+    db: DuckDBConnection,
+    request: Request,
+    query: Annotated[str, Query(min_length=3)],
+):
     """Return top 10-25 barriers based on text search of name fields or by SARPID
     (combined name search field created in advance)
 

@@ -25,7 +25,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.requests import Request
 
 from api.constants import Layers
-from api.data import db
+from api.db import DuckDBConnection
 from api.lib.search import calculate_trigram_mask
 from api.logger import log_request
 from api.response import arrow_response
@@ -84,6 +84,7 @@ ORDER BY
 
 @router.get("/units/search")
 async def search_units(
+    db: DuckDBConnection,
     request: Request,
     layers: Annotated[list[Layers], Query(alias="layer")],
     query: Annotated[str, Query(min_length=3)],

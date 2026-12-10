@@ -10,7 +10,7 @@ from api.constants import (
     STATES,
     PublicAPIBarrierTypes,
 )
-from api.data import db
+from api.db import DuckDBConnection
 from api.dependencies import parse_comma_delimited
 from api.lib.domains import unpack_domains
 from api.logger import log, log_request
@@ -40,6 +40,7 @@ CommaDelimitedStates = Annotated[
 
 @router.get("/{barrier_type}/state")
 async def query_by_state(
+    db: DuckDBConnection,
     request: Request,
     barrier_type: Annotated[PublicAPIBarrierTypes, Path()],
     states: Annotated[CommaDelimitedStates, Query(alias="id")],
@@ -69,6 +70,7 @@ async def query_by_state(
 
 @router.get("/removed_dams")
 async def query_removed_dams(
+    db: DuckDBConnection,
     request: Request,
 ):
     """Return dams that were removed for conservation"""

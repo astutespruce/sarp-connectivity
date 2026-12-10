@@ -1,3 +1,4 @@
+import duckdb
 import pyarrow as pa
 import pyarrow.compute as pc
 
@@ -11,7 +12,6 @@ from api.constants import (
     FullySupportedBarrierTypes,
     Scenarios,
 )
-from api.data import db
 from api.lib.domains import unpack_domains
 from api.lib.tiers import calculate_tiers
 
@@ -31,6 +31,7 @@ EXPORT_FIELDS = {
 
 
 def extract_for_download(
+    db: duckdb.DuckDBPyConnection,
     barrier_type: FullySupportedBarrierTypes,
     where: str,
     filter_params: list,
@@ -42,6 +43,7 @@ def extract_for_download(
     col_expr = ", ".join([c for c in ["id"] + EXPORT_FIELDS[table_name] if c not in CUSTOM_TIER_FIELDS])
 
     query = f"SELECT {col_expr} FROM {table_name} WHERE {where}"
+
     table = db.sql(query, params=filter_params).to_arrow_table().combine_chunks()
 
     if len(table) == 0:

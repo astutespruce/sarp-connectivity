@@ -13,7 +13,7 @@ from api.constants import (
     SB_FILTER_FIELDS,
     FullySupportedBarrierTypes,
 )
-from api.data import db
+from api.db import DuckDBConnection
 from api.dependencies import get_filters
 from api.logger import log, log_request
 from api.response import arrow_response
@@ -34,6 +34,7 @@ router = APIRouter()
 
 @router.get("/{barrier_type}/query")
 async def query(
+    db: DuckDBConnection,
     request: Request,
     barrier_type: Annotated[FullySupportedBarrierTypes, Path()],
     sql_filters: Annotated[tuple[list[str], list], Depends(get_filters)],

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.requests import Request
 
 from api.constants import RankedBarrierTypes
-from api.data import db
+from api.db import DuckDBConnection
 from api.dependencies import get_filters
 from api.lib.compression import pack_bits
 from api.lib.tiers import METRICS, calculate_tiers
@@ -20,6 +20,7 @@ router = APIRouter()
 
 @router.get("/{barrier_type}/rank")
 async def rank(
+    db: DuckDBConnection,
     request: Request,
     barrier_type: Annotated[RankedBarrierTypes, Path()],
     sql_filters: Annotated[tuple[list[str], list], Depends(get_filters)],

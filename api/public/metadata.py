@@ -11,7 +11,7 @@ from api.constants import (
     SB_PUBLIC_EXPORT_FIELDS,
     PublicAPIBarrierTypes,
 )
-from api.data import db
+from api.db import DuckDBConnection
 from api.metadata import description, terms_of_use
 from api.settings import DATA_DATE, DATA_VERSION
 
@@ -39,6 +39,7 @@ def get_core_metadata(url):
 
 @router.get("/{barrier_type}/metadata")
 async def get_metadata(
+    db: DuckDBConnection,
     request: Request,
     barrier_type: Annotated[PublicAPIBarrierTypes, Path()],
 ):

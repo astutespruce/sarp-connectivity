@@ -5,7 +5,7 @@ from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 
 from api.constants import NetworkTypes
-from api.data import db
+from api.db import DuckDBConnection
 from api.logger import log_request
 
 router = APIRouter()
@@ -13,6 +13,7 @@ router = APIRouter()
 
 @router.get("/{network_type}/details/{sarpid}")
 async def details(
+    db: DuckDBConnection,
     request: Request,
     network_type: NetworkTypes,
     sarpid: Annotated[str, Path(min_length=2)],

@@ -38,8 +38,6 @@ async def get_custom_csv_zip(request: Request, tmp_dir: str, filename: str):
 
     log_request(request)
 
-    print("incoming filename", tmp_dir, filename)
-
     path = CUSTOM_DOWNLOAD_DIR / tmp_dir / filename
 
     return FileResponse(path, media_type="application/zip", filename=filename)
