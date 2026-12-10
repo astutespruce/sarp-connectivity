@@ -167,7 +167,7 @@ def repair_stream_order(flowlines, joins):
     return flowlines
 
 
-def cut_flowlines_at_barriers(flowlines, joins, barriers, next_segment_id):
+def cut_flowlines_at_barriers(flowlines, joins, barriers, next_segment_id, huc2):
     """Cut flowlines by barriers.
 
     Parameters
@@ -178,6 +178,9 @@ def cut_flowlines_at_barriers(flowlines, joins, barriers, next_segment_id):
         Barriers that will be used to cut flowlines.
     joins : DataFrame
         Joins between flowlines (upstream, downstream pairs).
+    next_segment_id : uint32
+        first id for new segments
+    huc2 : str
 
     Returns
     -------
@@ -425,6 +428,7 @@ def cut_flowlines_at_barriers(flowlines, joins, barriers, next_segment_id):
     new_joins["marine"] = False
     new_joins["great_lakes"] = False
     new_joins["junction"] = False
+    new_joins["HUC2"] = huc2
 
     updated_joins = pd.concat(
         [
@@ -439,6 +443,7 @@ def cut_flowlines_at_barriers(flowlines, joins, barriers, next_segment_id):
                     "marine",
                     "great_lakes",
                     "junction",
+                    "HUC2",
                 ]
             ],
         ],

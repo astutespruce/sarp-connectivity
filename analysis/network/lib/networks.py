@@ -38,7 +38,7 @@ def connect_huc2s(joins, huc2s):
 
     Parameters
     ----------
-    joins : DataFrame
+    joins : pyarrow Table
         contains HUC2, downstream_id, upstream_id, downstream, type
 
     huc2s : list-like of str
@@ -63,92 +63,70 @@ def connect_huc2s(joins, huc2s):
         .rename_columns({"downstream": "join_key", "downstream_id": "upstream_id", "HUC2": "upstream_HUC2"})
     )
 
-    cross_region_downstream = (
-        joins.filter(
-            # we are specifically looking for ones marked as incoming to HUC and with no assigned upstream_id
-            pc.and_(
-                pc.and_(pc.equal(joins["type"], "huc_in"), pc.equal(joins["upstream_id"], 0)),
-                # these don't go anywhere downstream, so drop them
-                pc.not_equal(joins["downstream"], 0),
-            ),
-        )
-        .select(["upstream", "downstream", "downstream_id", "type", "HUC2"])
-        .rename_columns({"HUC2": "downstream_HUC2"})
-    )
+    cross_region_downstream = joins.filter(
+        # we are specifically looking for ones marked as incoming to HUC and with no assigned upstream_id
+        pc.and_(
+            pc.and_(pc.equal(joins["type"], "huc_in"), pc.equal(joins["upstream_id"], 0)),
+            # these don't go anywhere downstream, so drop them
+            pc.not_equal(joins["downstream"], 0),
+        ),
+    ).select([c for c in joins.column_names if c != "upstream_id"])
 
     cross_region = (
         cross_region_upstream.join(
             cross_region_downstream, "join_key", "upstream", coalesce_keys=False, join_type="inner"
         )
         .drop(["join_key"])
-        .group_by(
-            ["upstream", "upstream_id", "upstream_HUC2", "downstream", "downstream_id", "downstream_HUC2", "type"]
-        )
+        .group_by(joins.column_names + ["upstream_HUC2"])
         .aggregate([])
     )
 
-    # something here is causing a lot of extra joins we shouldn't have
-    # upstream_id 5246729 has many upstreams; this is unexpected (there should be only 1 upstream per upstream_id)
-    joins = (
-        joins.join(
-            cross_region.select(["upstream_id", "downstream", "downstream_id"]).rename_columns(
-                {"downstream": "downstream_new_upstream", "downstream_id": "downstream_id_new_upstream"}
-            ),
-            "upstream_id",
-        )
-        .join(
-            cross_region.filter(pc.not_equal(cross_region["downstream_id"], 0))
-            .select(["downstream_id", "upstream_id"])
-            .rename_columns({"upstream_id": "upstream_id_new_downstream"}),
-            "downstream_id",
-        )
-        .combine_chunks()
+    # mark all these as huc2_join
+    cross_region = cross_region.set_column(
+        cross_region.schema.get_field_index("type"),
+        "type",
+        pa.array(np.repeat("huc2_join", len(cross_region)), type=joins.schema.field("type").type),
     )
 
-    has_new_upstream = pc.is_valid(joins["downstream_id_new_upstream"]).combine_chunks()
-    has_new_downstream = pc.and_(
-        pc.is_valid(joins["upstream_id_new_downstream"]), pc.equal(joins["upstream_id"], 0)
-    ).combine_chunks()
+    ### remove any joins now covered by the cross region joins
+    # NOTE: as of 12/9/2026 there are no valid instances of these upstream_ids in joins that we should keep;
+    # there is 1 that must be removed (dangling downstream at the HUC2 join) which is covered by the logic here
+    # NOTE: there are multiple instances of downstream_ids that have an upstream outside the HUC2 but other upstreams within the HUC2;
+    # we need to make sure we keep the valid ones within the HUC2
+    joins = pa.concat_tables(
+        [
+            joins.filter(
+                pc.equal(
+                    pc.or_(
+                        pc.is_in(joins["upstream_id"], pc.unique(cross_region["upstream_id"])),
+                        pc.and_(
+                            pc.is_in(joins["downstream_id"], pc.unique(cross_region["downstream_id"])),
+                            pc.equal(joins["upstream_id"], 0),
+                        ),
+                    ),
+                    False,
+                )
+            ),
+            cross_region.select(joins.column_names),
+        ]
+    ).sort_by([("HUC2", "ascending"), ("downstream_id", "ascending"), ("upstream_id", "ascending")])
 
-    # add information about the HUC2 drain points
+    ### add information about the HUC2 drain points
     huc2_exits = set()
     for exits in HUC2_EXITS.values():
         huc2_exits.update(exits)
     huc2_exits = pa.array(huc2_exits)
 
-    cols = ["upstream", "downstream", "type", "marine", "great_lakes", "HUC2"]
-    joins = (
-        pa.Table.from_pydict(
-            {
-                "upstream": joins["upstream"],
-                "upstream_id": pc.if_else(
-                    has_new_downstream, joins["upstream_id_new_downstream"], joins["upstream_id"]
-                ),
-                "downstream": pc.if_else(has_new_upstream, joins["downstream_new_upstream"], joins["downstream"]),
-                "downstream_id": pc.if_else(
-                    has_new_upstream, joins["downstream_id_new_upstream"], joins["downstream_id"]
-                ),
-                # mark new huc2 joins and drains
-                "type": pc.if_else(
-                    has_new_upstream,
-                    "huc2_join",
-                    pc.if_else(pc.is_in(joins["downstream"], huc2_exits), "huc2_drain", joins["type"]),
-                ),
-                "marine": joins["marine"],
-                "great_lakes": joins["great_lakes"],
-                "HUC2": joins["HUC2"],
-            }
-        )
-        .group_by(["upstream_id", "downstream_id"], use_threads=False)
-        .aggregate([(c, "first") for c in cols])
-        .rename_columns({f"{c}_first": c for c in cols})
-        .combine_chunks()
+    joins = joins.set_column(
+        joins.schema.get_field_index("type"),
+        "type",
+        pc.if_else(pc.is_in(joins["downstream"], huc2_exits), "huc2_drain", joins["type"]),
     )
 
     # make symmetric pairs of HUC2s so that we get all those that are connected
     # NOTE: we have to convert to strings for graph to work
     upstream_huc2 = pc.cast(cross_region["upstream_HUC2"], pa.int64()).combine_chunks()
-    downstream_huc2 = pc.cast(cross_region["downstream_HUC2"], pa.int64()).combine_chunks()
+    downstream_huc2 = pc.cast(cross_region["HUC2"], pa.int64()).combine_chunks()
     graph = DirectedGraph(
         pa.concat_arrays([upstream_huc2, downstream_huc2]).to_numpy().astype("int64"),
         pa.concat_arrays([downstream_huc2, upstream_huc2]).to_numpy().astype("int64"),
