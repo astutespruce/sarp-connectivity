@@ -18,7 +18,7 @@
 		unsurveyedRoadCrossings = 0
 	} = $derived(unit)
 
-	const name = $derived(layer === 'State' ? STATES[id as keyof typeof STATES] : unit.name)
+	const name = $derived(layer === 'State' ? STATES[id as keyof typeof STATES] : unit.name || id)
 
 	const { count, countMessage } = $derived.by(() => {
 		const totalRoadBarriers = totalSmallBarriers + unsurveyedRoadCrossings
@@ -74,8 +74,8 @@
 
 			{#if layer === 'State'}
 				<span class="font-normal text-xs text-muted-foreground">
-					(<a href={resolve(`/states/${id}`, { id })}>view state details</a>)</span
-				>
+					(<a href={resolve(`/states/${id}`, { id })}>view state details</a>)
+				</span>
 			{:else if layer === 'County'}
 				{STATE_FIPS[id.slice(0, 2) as keyof typeof STATE_FIPS]}
 			{/if}

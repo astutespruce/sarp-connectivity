@@ -79,10 +79,18 @@
 	>
 		Species richness is derived from fluvial fish richness metrics for stream reaches across the
 		conterminous U.S. (Weiferich et al. 2026) for migratory and state-listed SGCN species out of the
-		415 total species modeled. Metrics were mapped from NHD medium resolution flowlines to best
-		matching NHD high resolution flowlines for use in this tool. Many barriers occur on stream
-		reaches not included in the source data, including flowlines within many lakes and reservoirs
-		and high resolution flowlines that could not be matched to medium resolution source data. See
+		415 total species modeled. Migratory species include potamodromous, catadromous, anadromous,
+		diadromous, and amphidromous species as defined within the
+		<a
+			href="https://www.sciencebase.gov/catalog/item/619d2dbcd34eb622f6951e8a"
+			target="_blank"
+			rel="external"
+		>
+			North American Freshwater Migratory Fish Database
+		</a>. Metrics were mapped from NHD medium resolution flowlines to best matching NHD high
+		resolution flowlines for use in this tool. Many barriers occur on stream reaches not included in
+		the source data, including flowlines within many lakes and reservoirs and high resolution
+		flowlines that could not be matched to medium resolution source data. See
 		<a href={resolve('/methods/modeled-fish-richness')} target="_blank">methods</a> for more information.
 	</ExpandableParagraph>
 </Entry>

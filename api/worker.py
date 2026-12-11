@@ -1,5 +1,6 @@
 import logging
 import shutil
+from logging.config import dictConfig
 from time import time
 
 import arq
@@ -61,7 +62,7 @@ async def startup(ctx):
     # clear queue on startup to prevent any stuck jobs from overwhelming the server
     await pool.delete(REDIS_QUEUE)
 
-    logging.config.dictConfig(
+    dictConfig(
         {
             "version": 1,
             "disable_existing_loggers": False,
