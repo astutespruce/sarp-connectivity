@@ -69,6 +69,7 @@ bnd_df = gp.GeoDataFrame(
 bnd_df["geometry"] = to_multipolygon(bnd_df.geometry.values)
 bnd_df.to_feather(out_dir / "region_boundary.feather")
 
+
 bnd = bnd_df.loc[bnd_df.id == "total"].to_crs(CRS).geometry.values[0]
 bnd_geo = bnd_df.loc[bnd_df.id == "total"].geometry.values[0]
 
@@ -267,9 +268,7 @@ region_geo_df = region_geo_df.loc[region_geo_df.id != "total"].copy()
 region_geo_df["bbox"] = encode_bbox(region_geo_df.geometry.values)
 region_geo_df["state"] = ""
 region_geo_df["layer"] = "Region"
-region_geo_df["priority"] = np.uint8(99)  # not used in search
 region_geo_df["name"] = ""  # not used
-region_geo_df["key"] = region_geo_df.id
 
 
 ### States
@@ -292,8 +291,6 @@ state_geo_df = gp.GeoDataFrame(
 state_geo_df["bbox"] = encode_bbox(state_geo_df.geometry.values)
 state_geo_df["state"] = ""  # not used for these
 state_geo_df["layer"] = "State"
-state_geo_df["priority"] = np.uint8(1)
-state_geo_df["key"] = state_geo_df["name"].str.lower()
 
 
 ### Counties
@@ -319,9 +316,6 @@ county_geo_df = gp.GeoDataFrame(
 county_geo_df["name"] = county_geo_df["name"]
 county_geo_df["bbox"] = encode_bbox(county_geo_df.geometry.values)
 county_geo_df["layer"] = "County"
-county_geo_df["priority"] = np.uint8(2)
-county_geo_df["key"] = (county_geo_df["name"] + " " + county_geo_df.state_name).str.lower()
-
 
 ### Congressional districts
 cd_geo_df = (
@@ -345,8 +339,6 @@ cd_geo_df = gp.GeoDataFrame(
 )
 cd_geo_df["bbox"] = encode_bbox(cd_geo_df.geometry.values)
 cd_geo_df["layer"] = "CongressionalDistrict"
-cd_geo_df["priority"] = np.uint8(5)
-cd_geo_df["key"] = (cd_geo_df.name + " " + cd_geo_df.id).str.lower()
 
 
 ### Water resource areas
@@ -355,9 +347,7 @@ state_wra_geo_df = gp.read_feather(
 ).to_crs(GEO_CRS)
 state_wra_geo_df["bbox"] = encode_bbox(state_wra_geo_df.geometry.values)
 state_wra_geo_df["layer"] = "StateWRA"
-state_wra_geo_df["priority"] = np.uint8(6)
 # NOTE: trim state code from id
-state_wra_geo_df["key"] = (state_wra_geo_df.name + " " + state_wra_geo_df.id.str[2:]).str.lower()
 state_wra_geo_df["name"] = state_wra_geo_df["name"] + " (" + state_wra_geo_df.id.str[2:] + ")"
 
 
@@ -379,8 +369,6 @@ fhp_geo_df = gp.GeoDataFrame(
 fhp_geo_df["bbox"] = encode_bbox(fhp_geo_df.geometry.values)
 fhp_geo_df["state"] = ""  # not used
 fhp_geo_df["layer"] = "FishHabitatPartnership"
-fhp_geo_df["priority"] = np.uint8(99)  # not used in search
-fhp_geo_df["key"] = fhp_geo_df["name"].str.lower()
 
 ### Compile HUC levels (intentionally skipping HUC4)
 huc_geo_df = None
@@ -409,7 +397,6 @@ for i, unit in enumerate(["HUC2", "HUC6", "HUC8", "HUC10", "HUC12"]):
 
     df["bbox"] = encode_bbox(df.geometry.values)
     df["layer"] = unit
-    df["priority"] = np.uint8(i + 2)
 
     # only keep those that overlap the boundary
     df = df.take(shapely.STRtree(df.geometry.values).query(bnd_geo, predicate="intersects"))
@@ -421,24 +408,17 @@ for i, unit in enumerate(["HUC2", "HUC6", "HUC8", "HUC10", "HUC12"]):
             {
                 "id": df.id.values.take(left),
                 "state": state_geo_df.id.values.take(right),
-                "state_name": state_geo_df.name.values.take(right),
             }
         )
         .groupby("id")
-        .agg({"state": "unique", "state_name": "unique"})
+        .agg({"state": "unique"})
     )
     unit_states["state"] = unit_states.state.apply(sorted).apply(",".join)
-    unit_states["state_name"] = unit_states.state_name.apply(sorted).apply(",".join)
 
     df = df.join(unit_states, on="id")
     df["state"] = df.state.fillna("")
-    df["state_name"] = df.state_name.fillna("")
-    df["key"] = df.id.str.lower()
-    ix = df.id != df.name
-    df.loc[ix, "key"] += " " + df.loc[ix].name.str.lower()
-    df["key"] += " " + df.state_name.str.lower()
 
-    df = df[["layer", "priority", "id", "state", "name", "key", "bbox"]]
+    df = df[["layer", "id", "state", "name", "bbox"]]
 
     if huc_geo_df is None:
         huc_geo_df = df
@@ -449,12 +429,12 @@ for i, unit in enumerate(["HUC2", "HUC6", "HUC8", "HUC10", "HUC12"]):
 ### Combine all
 out = pd.concat(
     [
-        state_geo_df[["layer", "priority", "id", "state", "name", "key", "bbox"]],
-        county_geo_df[["layer", "priority", "id", "state", "name", "key", "bbox"]],
-        cd_geo_df[["layer", "priority", "id", "state", "name", "key", "bbox"]],
-        fhp_geo_df[["layer", "priority", "id", "state", "name", "key", "bbox"]],
-        region_geo_df[["layer", "priority", "id", "state", "name", "key", "bbox"]],
-        state_wra_geo_df[["layer", "priority", "id", "state", "name", "key", "bbox"]],
+        state_geo_df[["layer", "id", "state", "name", "bbox"]],
+        county_geo_df[["layer", "id", "state", "name", "bbox"]],
+        cd_geo_df[["layer", "id", "state", "name", "bbox"]],
+        fhp_geo_df[["layer", "id", "state", "name", "bbox"]],
+        region_geo_df[["layer", "id", "state", "name", "bbox"]],
+        state_wra_geo_df[["layer", "id", "state", "name", "bbox"]],
         huc_geo_df,
     ],
     sort=False,

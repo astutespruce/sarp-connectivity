@@ -1,20 +1,25 @@
-from io import BytesIO
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.requests import Request
-from pyarrow.feather import write_feather
 
-from api.constants import SUMMARY_UNIT_FIELDS, Layers
-from api.data import db
+from api.constants import Layers
+from api.db import DuckDBConnection
 from api.logger import log_request
+from api.response import arrow_response
 
 MAX_RECORDS = 100
 
 router = APIRouter()
 
 
-@router.get("/units/{layer}/list")
-async def unit_list(request: Request, layer: Layers, id: str):
+@router.get("/units/{layer}")
+async def unit_list(
+    db: DuckDBConnection,
+    request: Request,
+    layer: Layers,
+    id: Annotated[str, Query()],
+):
     """Return list of units within a layer by ID
 
     Query parameters:
@@ -28,23 +33,19 @@ async def unit_list(request: Request, layer: Layers, id: str):
 
     log_request(request)
 
-    layer = layer.value
-
-    col_expr = ", ".join(SUMMARY_UNIT_FIELDS)
     ids = id.split(",")
     id_placeholder = ", ".join(["?"] * len(ids))
 
-    records = db.sql(
-        f"SELECT {col_expr} FROM map_units WHERE layer=? AND id IN ({id_placeholder})", params=[layer] + ids
-    ).fetch_arrow_table()
+    table = (
+        db.sql(
+            f"SELECT * EXCLUDE(priority, search_key, trigram_mask) FROM map_units WHERE layer=? AND id IN ({id_placeholder})",
+            params=[layer.value] + ids,
+        )
+        .to_arrow_table()
+        .combine_chunks()
+    )
 
-    if len(records) > MAX_RECORDS:
+    if len(table) > MAX_RECORDS:
         raise HTTPException(400, "Too many records requested")
 
-    stream = BytesIO()
-    write_feather(
-        records,
-        stream,
-        compression="uncompressed",
-    )
-    return Response(content=stream.getvalue(), media_type="application/octet-stream")
+    return arrow_response(table)

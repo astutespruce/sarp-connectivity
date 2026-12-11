@@ -30,32 +30,30 @@ def csv_response(df, bounds=None):
     return response
 
 
-def feather_response(df, bounds=None):
-    """Write data frame to feather (Arrow IPC) and return Response with proper headers
+def arrow_response(table, metadata=None):
+    """Write data frame to Arrow IPC and return Response with proper headers.
+
 
     Parameters
     ----------
-    df : pyarrow Table
-    bounds : list-like of [xmin, ymin, xmax, ymax], optional (default: None)
+    table : pyarrow Table
+    metadata: dict, optional
+        if present, will be set into the table's schema.  Must be string key / value pairs.
+
 
     Returns
     -------
     fastapi Response
     """
 
-    cols = [c.lower() for c in df.schema.names]
-    table = df.rename_columns(cols)
+    cols = [c.lower() for c in table.schema.names]
+    table = table.rename_columns(cols)
 
     # discard pandas metadata and set bounds
-    table = table.replace_schema_metadata({"bounds": ",".join(str(b) for b in bounds) if bounds is not None else ""})
+    table = table.replace_schema_metadata(metadata)
 
     stream = BytesIO()
-    write_feather(
-        table,
-        stream,
-        # Feather format in JS Arrow lib does not yet support compressed
-        compression="uncompressed",
-    )
+    write_feather(table, stream, compression="uncompressed")
     response = Response(content=stream.getvalue(), media_type="application/octet-stream")
 
     return response

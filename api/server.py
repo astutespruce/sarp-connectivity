@@ -1,4 +1,5 @@
 import logging
+import traceback
 from contextlib import asynccontextmanager
 
 import sentry_sdk
@@ -8,6 +9,7 @@ from fastapi.requests import Request
 from fastapi.responses import Response
 from sentry_sdk.integrations.asgi import SentryAsgiMiddleware
 
+from api.db import close_db, open_db
 from api.dev.downloads import router as dev_downloads_router
 from api.internal import router as internal_router
 from api.logger import log
@@ -31,7 +33,11 @@ async def lifespan(app: FastAPI):
     handler.setFormatter(logging.Formatter("[%(asctime)s] %(levelname)s:\t%(message)s"))
     logger.addHandler(handler)
 
+    open_db()
+
     yield
+
+    close_db()
 
 
 app = FastAPI(version="1.0", docs_url=None, redoc_url=None, lifespan=lifespan)
@@ -56,7 +62,9 @@ async def catch_exceptions_middleware(request: Request, call_next):
         return await call_next(request)
 
     except Exception as ex:
-        log.error(f"Error processing request: {ex}")
+        # log innermost 3 levels of exception
+        message = "".join(traceback.format_exception(ex, limit=-3))
+        logging.error("Error processing request:\n%s", message)
         return Response("Internal server error", status_code=500)
 
 

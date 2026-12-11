@@ -95,7 +95,6 @@ nhd_dir = data_dir / "nhd"
 barriers_dir = data_dir / "barriers"
 src_dir = barriers_dir / "source"
 master_dir = barriers_dir / "master"
-api_dir = data_dir / "api"
 snapped_dir = barriers_dir / "snapped"
 qa_dir = barriers_dir / "qa"
 
@@ -258,7 +257,9 @@ df["IsPriority"] = df.IsPriority.map({1: 1, 0: 0, np.nan: 0, 2: 0}).fillna(0).as
 
 # Fix mixed casing of values and discard meaningless unknown values
 for column in ("River", "Road"):
-    df[column] = df[column].fillna("").str.replace("\r\n", "").str.strip().str.title()
+    df[column] = (
+        df[column].fillna("").str.replace("\r\n", "").str.replace(r"\s+", " ", regex=True).str.strip().str.title()
+    )
     df.loc[df[column].str.len() == 0, column] = ""
     df.loc[
         df[column].str.lower().isin(["unknown", "unnamed", "no name", "n/a", "na", ""]),
@@ -301,7 +302,7 @@ df["SurveyID"] = df.SurveyID.astype("Int64").astype("str").fillna("")
 
 
 for column in ["SourceID", "PartnerID", "CrossingCode", "Source", "SourceLink", "ProtocolUsed"]:
-    df[column] = df[column].fillna("").str.strip().replace("<Null>", "")
+    df[column] = df[column].fillna("").str.replace(r"\s+", " ", regex=True).str.strip().replace("<Null>", "")
 
 
 # if SourceID is negative, assume it is null (per guidance from Kat on 2/16/2024)
@@ -331,10 +332,10 @@ df["BarrierSeverity"] = (
 
 df["SE_AOP"] = (
     df.SE_AOP.fillna("")
+    .str.replace(r"\s+", " ", regex=True)
     .str.strip()
     .str.lower()
     .replace("1", "no barrier")
-    .str.replace("  ", " ")
     .str.replace(" drop", " barrier")
     .str.replace("insignficant", "insignificant")
     .replace("unknown", "")
@@ -346,7 +347,6 @@ df["SE_AOP"] = df.SE_AOP.map(SE_AOP_TO_DOMAIN).astype("int8")
 # Cleanup ProtocolUsed
 df["ProtocolUsed"] = (
     df.ProtocolUsed.str.strip(".\r\n")
-    .str.replace("  ", "")
     .replace("<Null>", "")
     .str.replace("Protocol", "", case=False)
     .str.replace("Judgment", "judgement", case=False)
@@ -1032,7 +1032,7 @@ df.loc[~df.snapped, "FlowsToGreatLakes"] = -1
 
 
 # Add name from snapped flowline if not already present
-df["GNIS_Name"] = df.GNIS_Name.fillna("").str.strip()
+df["GNIS_Name"] = df.GNIS_Name.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 ix = (df.River == "") & (df.GNIS_Name != "")
 df.loc[ix, "River"] = df.loc[ix].GNIS_Name
 df = df.drop(columns=["GNIS_Name"])

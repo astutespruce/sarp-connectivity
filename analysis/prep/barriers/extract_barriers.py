@@ -230,7 +230,8 @@ df = pd.concat([df, private_df], ignore_index=True).rename(columns=rename_column
 # waterfalls: f<number>, P_f<number>
 dams_ix = df.SARPID.str.match(r"[A-Z][A-Z]\d+|P_[A-Z][A-Z]\d+")
 small_barriers_ix = df.SARPID.str.match(r"sm\d+|P\d+|P_sm\d+")
-waterfalls_ix = df.SARPID.str.match(r"f\d+|P_f\d+")
+# FIXME: update once master waterfalls ids all include wf
+waterfalls_ix = df.SARPID.str.match(r"wf\d+|P_wf\d+|f\d+|P_f\d+")
 
 df.loc[dams_ix, "BarrierType"] = "dams"
 df.loc[small_barriers_ix, "BarrierType"] = "small_barriers"
@@ -263,6 +264,12 @@ waterfalls = df.loc[df.BarrierType == "waterfalls"].reset_index(drop=True).renam
 missing = [c for c in waterfall_columns if c not in waterfalls.columns]
 if len(missing):
     raise ValueError(f"waterfalls are missing columns: {', '.join(missing)}")
+
+# FIXME: remove once SARPIDs updated in master
+# standardize "f" prefix to "wf" to match all other types
+if waterfalls.SARPID.str.startswith("f").any():
+    waterfalls["SARPID"] = waterfalls.SARPID.str.replace("f", "wf")
+
 
 waterfalls[waterfall_columns + ["geometry"]].to_feather(src_dir / "waterfalls.feather")
 

@@ -5,16 +5,49 @@ import geopandas as gp
 import numpy as np
 import pandas as pd
 
-from analysis.constants import STATES
+from analysis.constants import REGION_STATES, STATES
 from analysis.post.lib.removed_barriers import calc_year_removed_bin, pack_year_removed_stats
+from api.constants import SUMMARY_UNIT_FIELDS
+
+SUMMARY_UNITS = [
+    "State",
+    "COUNTYFIPS",
+    "CongressionalDistrict",
+    "HUC2",
+    "HUC6",
+    "HUC8",
+    "HUC10",
+    "HUC12",
+    "StateWRA",
+    # not shown thematically on map (units overlap)
+    "FishHabitatPartnership",
+]
+
+INT_COLS = [
+    "dams",
+    "recon_dams",
+    "ranked_dams",
+    "removed_dams",
+    "small_barriers",
+    "total_small_barriers",
+    "removed_small_barriers",
+    "total_road_crossings",
+    "unsurveyed_road_crossings",
+    "ranked_small_barriers",
+    "ranked_largefish_barriers_dams",
+    "ranked_largefish_barriers_small_barriers",
+    "ranked_smallfish_barriers_dams",
+    "ranked_smallfish_barriers_small_barriers",
+    "waterfalls",
+]
 
 data_dir = Path("data")
+bnd_dir = data_dir / "boundaries"
 src_dir = data_dir / "barriers/master"
 results_dir = data_dir / "barriers/networks"
 ui_data_dir = Path("ui/data")
-
-# Outputs are written to the UI directory so they can be imported at build time
-# into the UI code
+tmp_dir = Path("/tmp/sarp/api")
+tmp_dir.mkdir(exist_ok=True)
 
 
 ### Read dams
@@ -22,13 +55,12 @@ dams = pd.read_feather(
     results_dir / "dams.feather",
     columns=[
         "id",
-        "HUC2",
         "HasNetwork",
         "Ranked",
+        "Recon",
         "Removed",
         "YearRemoved",
         "Estimated",
-        "State",
         "LowheadDam",
         "Purpose",
         "FERCRegulated",
@@ -41,14 +73,10 @@ dams = pd.read_feather(
         "TotalDownstreamWaterfalls",
         "TotalDownstreamDams",
         "TotalDownstreamSmallBarriers",
-    ],
+    ]
+    + SUMMARY_UNITS,
 ).set_index("id", drop=False)
-# Get recon from master
-dams_master = pd.read_feather(
-    src_dir / "dams.feather",
-    columns=["id", "Recon"],
-).set_index("id")
-dams = dams.join(dams_master)
+dams["Recon"] = dams.Recon > 0
 
 # get stats for removed dams
 removed_dam_networks = (
@@ -77,7 +105,7 @@ dams["YearRemoved"] = calc_year_removed_bin(dams.YearRemoved)
 
 
 ### Read road-related barriers
-barriers = pd.read_feather(
+small_barriers = pd.read_feather(
     results_dir / "small_barriers.feather",
     columns=[
         "id",
@@ -85,19 +113,22 @@ barriers = pd.read_feather(
         "Ranked",
         "Removed",
         "YearRemoved",
-        "State",
         "TotalUpstreamMiles",
         "TotalDownstreamWaterfalls",
         "TotalDownstreamDams",
         "TotalDownstreamSmallBarriers",
-    ],
+    ]
+    + SUMMARY_UNITS,
 ).set_index("id", drop=False)
-barriers_master = pd.read_feather(
+small_barriers_master = pd.read_feather(
     "data/barriers/master/small_barriers.feather", columns=["id", "dropped", "excluded"]
 ).set_index("id")
-barriers = barriers.join(barriers_master)
+small_barriers = small_barriers.join(small_barriers_master)
+# barriers that were not excluded are likely to have impacts
+# (dropped / duplicates are already removed from above)
+small_barriers["Included"] = ~small_barriers.excluded
 
-removed_barrier_networks = (
+removed_small_barrier_networks = (
     pd.read_feather(
         data_dir / "networks/clean/removed/removed_combined_barriers_networks.feather",
         columns=["id", "EffectiveGainMiles", "EffectiveTotalUpstreamMiles", "FreeDownstreamMiles"],
@@ -111,42 +142,31 @@ removed_barrier_networks = (
         }
     )
 )
-barriers = barriers.join(removed_barrier_networks)
+small_barriers = small_barriers.join(removed_small_barrier_networks)
 for col in ["RemovedGainMiles", "RemovedUpstreamMiles", "RemovedDownstreamMiles"]:
-    barriers[col] = barriers[col].fillna(0)
+    small_barriers[col] = small_barriers[col].fillna(0)
 
-barriers.loc[~barriers.Removed, "YearRemoved"] = np.nan
-barriers.loc[(barriers.YearRemoved > 0) & (barriers.YearRemoved < 1900), "YearRemoved"] = np.uint16(0)
-barriers.loc[(barriers.YearRemoved > 0) & (barriers.YearRemoved < 2000), "YearRemoved"] = 1
-barriers["YearRemoved"] = calc_year_removed_bin(barriers.YearRemoved)
-
-
-# barriers that were not excluded are likely to have impacts
-# (dropped / duplicates are already removed from above)
-barriers["Included"] = ~barriers.excluded
+small_barriers.loc[~small_barriers.Removed, "YearRemoved"] = np.nan
+small_barriers.loc[(small_barriers.YearRemoved > 0) & (small_barriers.YearRemoved < 1900), "YearRemoved"] = np.uint16(0)
+small_barriers.loc[(small_barriers.YearRemoved > 0) & (small_barriers.YearRemoved < 2000), "YearRemoved"] = 1
+small_barriers["YearRemoved"] = calc_year_removed_bin(small_barriers.YearRemoved)
 
 
 largefish_barriers = pd.read_feather(
     results_dir / "largefish_barriers.feather",
-    columns=["id", "BarrierType", "Ranked"],
+    columns=["id", "BarrierType", "Ranked"] + SUMMARY_UNITS,
 )
 
 smallfish_barriers = pd.read_feather(
     results_dir / "smallfish_barriers.feather",
-    columns=["id", "BarrierType", "Ranked"],
+    columns=["id", "BarrierType", "Ranked"] + SUMMARY_UNITS,
 )
 
 
 ### Read road / stream crossings
 crossings = pd.read_feather(
     src_dir / "road_crossings.feather",
-    columns=[
-        "id",
-        "State",
-        "Surveyed",
-        "TESpp",
-        "DiadromousHabitat",
-    ],
+    columns=["id", "Surveyed", "TESpp", "DiadromousHabitat"] + SUMMARY_UNITS,
 )
 
 
@@ -155,15 +175,21 @@ waterfalls = pd.read_feather(
     src_dir / "waterfalls.feather",
     columns=[
         "id",
-        "State",
         "primary_network",
         "Passability",
         "TESpp",
         "DiadromousHabitat",
-    ],
+    ]
+    + SUMMARY_UNITS,
 )
 waterfalls = waterfalls.loc[waterfalls.primary_network].copy()
 
+
+################################################################################
+### Calculate summary stats for entire analysis area
+################################################################################
+# NOTE: this is limited to the states fully within the analysis region and excludes
+# HUC4s that cross their borders
 
 bounds = (
     gp.read_feather(data_dir / "boundaries/region_boundary.feather")
@@ -175,17 +201,13 @@ bounds = (
 )
 
 
-### Calculate summary stats for entire analysis area
-# NOTE: this is limited to the states fully within the analysis region and excludes
-# HUC4s that cross their borders
-
 analysis_states = STATES.keys()
 analysis_dams = dams.loc[dams.State.isin(analysis_states)]
-analysis_barriers = barriers.loc[barriers.State.isin(analysis_states)]
+analysis_barriers = small_barriers.loc[small_barriers.State.isin(analysis_states)]
 analysis_crossings = crossings.loc[crossings.State.isin(analysis_states)]
 analysis_waterfalls = waterfalls.loc[waterfalls.State.isin(analysis_states)]
 
-stats = {
+summary_stats = {
     "bounds": bounds["total"],
     # dam stats
     "dams": len(analysis_dams),
@@ -254,5 +276,197 @@ stats = {
     "diadromous_habitat_waterfalls": int((waterfalls.DiadromousHabitat == 1).sum()),
 }
 
+# Outputs are written to the UI directory so they can be imported at build time
+# into the UI code
 with open(ui_data_dir / "summary_stats.json", "w") as outfile:
-    _ = outfile.write(json.dumps(stats))
+    _ = outfile.write(json.dumps(summary_stats))
+
+
+################################################################################
+### Calculate unit-level stats
+################################################################################
+### Setup region mapping
+# have to aggregate from state to region
+# NOTE: some states are in multiple regions, so we split out associated records
+state_regions = {}
+for region, region_states in REGION_STATES.items():
+    for state in region_states:
+        if state in state_regions:
+            state_regions[state].append(region)
+        else:
+            state_regions[state] = [region]
+
+
+for df in [dams, small_barriers, largefish_barriers, smallfish_barriers, waterfalls, crossings]:
+    df["FishHabitatPartnership"] = df.FishHabitatPartnership.str.split(",")
+    df["Region"] = df.State.map(state_regions)
+
+stats = None
+for unit in SUMMARY_UNITS + ["Region"]:
+    print(f"processing {unit}")
+
+    dams_by_unit = dams.copy()
+    small_barriers_by_unit = small_barriers.copy()
+    largefish_barriers_by_unit = largefish_barriers.copy()
+    smallfishbarriers_by_unit = smallfish_barriers.copy()
+    crossings_by_unit = crossings.copy()
+    waterfalls_by_unit = waterfalls.copy()
+
+    if unit == "State":
+        units = pd.read_feather(bnd_dir / "states.feather", columns=["id"]).set_index("id")
+    elif unit == "COUNTYFIPS":
+        units = pd.read_feather(bnd_dir / "counties.feather", columns=["id"]).set_index("id")
+    elif unit == "CongressionalDistrict":
+        units = pd.read_feather(bnd_dir / "congressional_districts.feather", columns=["id"]).set_index("id")
+    elif unit == "StateWRA":
+        units = pd.read_feather(bnd_dir / "state_water_resource_areas.feather", columns=["id"]).set_index("id")
+    elif unit == "FishHabitatPartnership":
+        units = pd.read_feather(bnd_dir / "fhp_boundary.feather", columns=["id"]).set_index("id")
+    elif unit == "Region":
+        units = pd.read_feather(bnd_dir / "region_boundary.feather", columns=["id"]).set_index("id")
+        # ignore total; that is handled via JSON
+        units = units.loc[units.index != "total"].copy()
+    else:
+        units = pd.read_feather(bnd_dir / f"{unit}.feather", columns=[unit]).set_index(unit)
+
+    if unit in {"FishHabitatPartnership", "Region"}:
+        # have to split unit list values into individual records
+        dams_by_unit = dams_by_unit.explode(unit)
+        small_barriers_by_unit = small_barriers_by_unit.explode(unit)
+        largefish_barriers_by_unit = largefish_barriers_by_unit.explode(unit)
+        smallfishbarriers_by_unit = smallfishbarriers_by_unit.explode(unit)
+        crossings_by_unit = crossings_by_unit.explode(unit)
+        waterfalls_by_unit = waterfalls_by_unit.explode(unit)
+
+    dam_stats = (
+        dams_by_unit[[unit, "id", "Ranked", "Recon", "Removed", "RemovedGainMiles"]]
+        .groupby(unit)
+        .agg(
+            {
+                "id": "count",
+                "Ranked": "sum",
+                "Recon": "sum",
+                "Removed": "sum",
+                "RemovedGainMiles": "sum",
+            }
+        )
+        .rename(
+            columns={
+                "id": "dams",
+                "Ranked": "ranked_dams",
+                "Recon": "recon_dams",
+                "Removed": "removed_dams",
+                "RemovedGainMiles": "removed_dams_gain_miles",
+            }
+        )
+        .join(
+            pack_year_removed_stats(
+                dams_by_unit[[unit, "HasNetwork", "YearRemoved", "RemovedUpstreamMiles", "RemovedDownstreamMiles"]],
+                unit=unit,
+            ).rename("removed_dams_by_year")
+        )
+    )
+    dam_stats["removed_dams_by_year"] = dam_stats.removed_dams_by_year.fillna("")
+
+    small_barrier_stats = (
+        small_barriers_by_unit[[unit, "id", "Included", "Ranked", "Removed", "RemovedGainMiles"]]
+        .groupby(unit)
+        .agg(
+            {
+                "id": "count",
+                "Included": "sum",
+                "Ranked": "sum",
+                "Removed": "sum",
+                "RemovedGainMiles": "sum",
+            }
+        )
+        .rename(
+            columns={
+                "id": "total_small_barriers",
+                "Included": "small_barriers",
+                "Ranked": "ranked_small_barriers",
+                "Removed": "removed_small_barriers",
+                "RemovedGainMiles": "removed_small_barriers_gain_miles",
+            }
+        )
+        .join(
+            pack_year_removed_stats(
+                small_barriers_by_unit[
+                    [unit, "HasNetwork", "YearRemoved", "RemovedUpstreamMiles", "RemovedDownstreamMiles"]
+                ],
+                unit=unit,
+            ).rename("removed_small_barriers_by_year")
+        )
+    )
+    small_barrier_stats["removed_small_barriers_by_year"] = small_barrier_stats.removed_small_barriers_by_year.fillna(
+        ""
+    )
+
+    # have to split out stats by barrier type because this is how it is handled in UI
+    largefish_stats = (
+        largefish_barriers_by_unit.loc[largefish_barriers_by_unit.Ranked]
+        .groupby([unit, "BarrierType"])
+        .size()
+        .rename("count")
+        .reset_index()
+        .pivot(columns=["BarrierType"], index=unit)
+        .fillna(0)
+    )
+    largefish_stats.columns = [f"ranked_largefish_barriers_{c}" for _, c in largefish_stats.columns]
+
+    smallfish_stats = (
+        smallfishbarriers_by_unit.loc[smallfishbarriers_by_unit.Ranked]
+        .groupby([unit, "BarrierType"])
+        .size()
+        .rename("count")
+        .reset_index()
+        .pivot(columns=["BarrierType"], index=unit)
+        .fillna(0)
+    )
+    smallfish_stats.columns = [f"ranked_smallfish_barriers_{c}" for _, c in smallfish_stats.columns]
+
+    total_crossing_stats = crossings_by_unit[[unit, "id"]].groupby(unit).size().rename("total_road_crossings")
+    unsurveyed_crossing_stats = (
+        crossings_by_unit.loc[crossings_by_unit.Surveyed == 0][[unit, "id"]]
+        .groupby(unit)
+        .size()
+        .rename("unsurveyed_road_crossings")
+    )
+
+    waterfalls_stats = waterfalls_by_unit[[unit, "id"]].groupby(unit).size().rename("waterfalls")
+
+    merged = (
+        units.join(dam_stats, how="left")
+        .join(small_barrier_stats, how="left")
+        .join(largefish_stats, how="left")
+        .join(smallfish_stats, how="left")
+        .join(total_crossing_stats, how="left")
+        .join(unsurveyed_crossing_stats, how="left")
+        .join(waterfalls_stats, how="left")
+    )
+    merged[INT_COLS] = merged[INT_COLS].fillna(0).astype("uint32")
+
+    for col in ["removed_dams_by_year", "removed_small_barriers_by_year"]:
+        merged[col] = merged[col].fillna("")
+
+    merged = merged.fillna(0)
+
+    if unit == "COUNTYFIPS":
+        unit = "County"
+
+    merged.index.name = "id"
+    merged["layer"] = unit
+    merged = merged.reset_index()
+
+    if stats is None:
+        stats = merged
+    else:
+        stats = pd.concat([stats, merged], ignore_index=True)
+
+### output unit stats with bounds for API
+units = pd.read_feather(bnd_dir / "map_units.feather").set_index(["layer", "id"])
+out = units.join(stats.set_index(["layer", "id"])).reset_index()
+
+out["layer"] = out.layer.astype("category")
+out["state"] = out.state.astype("category")
+out[SUMMARY_UNIT_FIELDS].to_feather(tmp_dir / "map_units_summary.feather")

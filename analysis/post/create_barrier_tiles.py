@@ -22,7 +22,6 @@ from api.constants import (
 MAX_ZOOM = 16
 
 barriers_dir = Path("data/barriers/master")
-api_dir = Path("data/api")
 results_dir = Path("data/barriers/networks")
 out_dir = Path("tiles")
 tmp_dir = Path("/tmp")

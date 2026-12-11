@@ -192,16 +192,20 @@
 	})}
 >
 	<div class={cn({ 'font-bold text-wrap leading-tight': !disabled })}>
+		{#if stateId && layer === 'CongressionalDistrict'}
+			{STATES[stateId as keyof typeof STATES]}
+		{/if}
+
 		{name}
 
 		{#if stateId && layer !== 'CongressionalDistrict'}
-			<span class="text-sm"
-				>({stateId
+			<span class="text-sm">
+				({stateId
 					.split(',')
 					.map((s: string) => STATES[s as keyof typeof STATES])
 					.sort()
-					.join(', ')})</span
-			>
+					.join(', ')})
+			</span>
 		{/if}
 
 		{#if disabled}

@@ -799,17 +799,6 @@ WF_CORE_FIELDS = unique(WF_CORE_FIELDS)
 WF_API_FIELDS = unique(WF_CORE_FIELDS + ["network_type", "in_network_type"])
 
 
-BARRIER_SEARCH_RESULT_FIELDS = [
-    "SARPID",
-    "Name",
-    "River",
-    "State",
-    "BarrierType",
-    "lat",
-    "lon",
-]
-
-
 # fields returned by map unit search / details APIs
 SUMMARY_UNIT_FIELDS = [
     "layer",
@@ -1694,7 +1683,7 @@ FIELD_DEFINITIONS = {
     "StateSGCNSpp": "Number of state-listed Species of Greatest Conservation Need (SGCN), compiled from element occurrence data within the same subwatershed (HUC12) as the {type}.  Note: rare species information is based on occurrences within the same subwatershed as the {type}.  These species may or may not be impacted by this {type}.  Information on rare species is very limited and comprehensive information has not been provided for all states at this time.",
     "RegionalSGCNSpp": "Number of regionally-listed Species of Greatest Conservation Need (SGCN), compiled from element occurrence data within the same subwatershed (HUC12) as the {type}.  Note: rare species information is based on occurrences within the same subwatershed as the {type}.  These species may or may not be impacted by this {type}.  Information on rare species is very limited and comprehensive information has not been provided for all states at this time.",
     "CriticalHabitat": "Species with critical habitat on or near the stream reach where the {type} occurs, based on critical habitat extracted from NOAA National Marine Fisheries Service and USFWS data and assigned to NHD high resolution flowlines.  These data should be treated as an approximation of critical habitat on or near the aquatic network and should not be interpreted according to the accurate legal extent of critical habitat for these species.  See https://tool.aquaticbarriers.org/methods/critical-habitat/ for more information.",
-    "MigratoryFishRichness": "Count of migratory fish species that may be present on the stream reach where the {type} occurs, based on migratory species within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool. 0 = no modeled species present; -1 = not available/not modeled.  See https://tool.aquaticbarriers.org/methods/modeled-fish-richness/ for more information.",
+    "MigratoryFishRichness": "Count of migratory fish species that may be present on the stream reach where the {type} occurs, based on migratory species within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool. Migratory species include potamodromous, catadromous, anadromous, diadromous, and amphidromous species as defined within the North American Freshwater Migratory Fish Database. 0 = no modeled species present; -1 = not available/not modeled.  See https://tool.aquaticbarriers.org/methods/modeled-fish-richness/ for more information.",
     "SGCNFishRichness": "Count of state Species of Greatest Conservation Need (SGCN) fish species that may be present on the stream reach where the {type} occurs, based on SGCN species identified at the state level within 415 total fluvial fish species distribution models.  Data derived from fluvial fish richness metrics for stream reaches across the conterminous U.S. (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool. 0 = no modeled species present; -1 = not available/not modeled.  See https://tool.aquaticbarriers.org/methods/modeled-fish-richness/ for more information.",
     "Trout": "Identifies one or more interior or eastern native trout species (Apache, brook, bull, cutthroat, Gila, lake, and redband) that are present within the same subwatershed (HUC12) as the {type} based on in available natural heritage data and other data sources.  Brook trout habitat data are currently under development for Wisconsin and Iowa and may be incomplete.  Note: absence means that occurrences were not present in the available natural heritage data and should not be interpreted as true absences.",
     "DiadromousHabitat": "Indicates if the {type} occurs on a stream reach associated with the habitat of one or more anadromous or catadromous species, based on multiple data sources.  Please see https://tool.aquaticbarriers.org/methods/fish-habitat/ for more information.  -1 = not available.",

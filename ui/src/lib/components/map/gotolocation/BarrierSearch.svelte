@@ -143,7 +143,7 @@
 			</div>
 			{#if remaining > 0}
 				<div class="text-xs border-t border-t-grey-1 pt-2 italic text-center text-muted-foreground">
-					...and {formatNumber(remaining)} more...
+					...and at least {formatNumber(remaining)} more...
 				</div>
 			{/if}
 		{:else}

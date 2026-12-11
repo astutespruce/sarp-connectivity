@@ -535,8 +535,8 @@ export const dams = [
 		filters: [
 			{
 				field: 'migratoryfishrichnessclass',
-				title: 'Number of migratory species on this stream reach',
-				help: 'Species richness is derived from migratory fish species included in the fluvial fish richness metrics for stream reaches across the conterminous U.S. dataset (Weiferich et al. 2026). Metrics were mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool.  Many barriers occur on stream reaches not included in the source data, including flowlines within many lakes and reservoirs and high resolution flowlines that could not be matched to medium resolution source data.',
+				title: 'Number of migratory species modeled as present on this stream reach',
+				help: 'Species richness is derived from migratory fish species included in the fluvial fish richness metrics for stream reaches across the conterminous U.S. dataset (Weiferich et al. 2026). Migratory species include potamodromous, catadromous, anadromous, diadromous, and amphidromous species as defined within the North American Freshwater Migratory Fish Database.  Metrics were mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool.  Many barriers occur on stream reaches not included in the source data, including flowlines within many lakes and reservoirs and high resolution flowlines that could not be matched to medium resolution source data.',
 				sort: false,
 				hideMissingValues: false,
 				hideIfEmpty: true,
@@ -545,7 +545,7 @@ export const dams = [
 			},
 			{
 				field: 'sgcnfishrichnessclass',
-				title: 'Number of state-listed SGCN species on this stream reach',
+				title: 'Number of state-listed SGCN species modeled as present on this stream reach',
 				help: 'Species richness is derived from state-listed SGCN species included in the fluvial fish richness metrics for stream reaches across the conterminous U.S. dataset (Weiferich et al. 2026) and mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool. Metrics were mapped from NHD medium resolution flowlines to best matching NHD high resolution flowlines for use in this tool.  Many barriers occur on stream reaches not included in the source data, including flowlines within many lakes and reservoirs and high resolution flowlines that could not be matched to medium resolution source data.',
 				sort: false,
 				hideMissingValues: false,

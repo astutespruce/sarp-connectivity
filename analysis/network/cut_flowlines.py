@@ -9,6 +9,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import shapely
+from pyarrow.dataset import dataset
 from pyarrow.feather import write_feather
 
 from analysis.constants import BARRIER_KINDS, CRS, FLOWLINE_JOIN_TYPES, SIZECLASSES
@@ -31,50 +32,28 @@ out_dir.mkdir(exist_ok=True, parents=True)
 huc2_df = pd.read_feather(data_dir / "boundaries/huc2.feather", columns=["HUC2"])
 huc2s = sorted(huc2_df.HUC2.values)
 
-# manually subset keys from above for processing
-# huc2s = [
-#     "01",
-#     "02",
-#     "03",
-#     "04",
-#     "05",
-#     "06",
-#     "07",
-#     "08",
-#     "09",
-#     "10",
-#     "11",
-#     "12",
-#     "13",
-#     "14",
-#     "15",
-#     "16",
-#     "17",
-#     "18",
-#     "19",
-#     "20",
-#     "21",
-# ]
-
-
 start = time()
 
 ### Find connected HUC2s and update joins at HUC2 boundaries
 print("Finding connected HUC2s")
 # NOTE: drop all loops from the analysis
-all_joins = read_arrow_tables(
-    [nhd_dir / huc2 / "flowline_joins.feather" for huc2 in huc2s],
-    columns=[
-        "upstream",
-        "downstream",
-        "upstream_id",
-        "downstream_id",
-        "type",
-        "marine",
-        "great_lakes",
-    ],
-    new_fields={"HUC2": huc2s},
-    filter=pc.field("loop") == False,
+all_joins = (
+    read_arrow_tables(
+        [nhd_dir / huc2 / "flowline_joins.feather" for huc2 in huc2s],
+        columns=[
+            "upstream",
+            "downstream",
+            "upstream_id",
+            "downstream_id",
+            "type",
+            "marine",
+            "great_lakes",
+        ],
+        new_fields={"HUC2": huc2s},
+        filter=pc.field("loop") == False,
+    )
+    # reorder columns
+    .select(["upstream", "downstream", "upstream_id", "downstream_id", "type", "marine", "great_lakes", "HUC2"])
 )
 
 all_joins, groups = connect_huc2s(all_joins, huc2s)
@@ -82,6 +61,7 @@ print(f"Found {len(groups)} HUC2 groups in {time() - start:,.2f}s")
 
 # recode type and HUC2 (we have to do this after reworking the joins)
 join_type_values = pa.array(FLOWLINE_JOIN_TYPES)
+join_type_dtype = pd.CategoricalDtype(categories=FLOWLINE_JOIN_TYPES, ordered=False)
 huc2_values = pa.array(huc2s)
 all_joins = pa.Table.from_pydict(
     {
@@ -149,179 +129,194 @@ all_barriers = pa.Table.from_pydict(
 write_feather(all_barriers, out_dir / "all_barriers.feather")
 
 
-### Cut flowlines in each HUC2
-for huc2 in huc2s:
-    region_start = time()
-    print(f"----- {huc2} ------")
+### Iterate over connected HUC2s so that any HUC2 joins remain valid
+for group_huc2s in groups:
+    group_huc2s = sorted(group_huc2s)
 
-    huc2_dir = out_dir / huc2
+    joins = all_joins.filter(pc.is_in(all_joins["HUC2"], pa.array(group_huc2s))).to_pandas()
 
-    if not huc2_dir.exists():
-        os.makedirs(huc2_dir)
+    ### Cut flowlines in each HUC2
+    for huc2 in group_huc2s:
+        region_start = time()
+        print(f"----- {huc2} ------")
 
-    barriers = all_barriers.filter(pc.equal(all_barriers["HUC2"], huc2)).combine_chunks()
-    barriers = gp.GeoDataFrame(
-        barriers.drop(["HUC2", "geometry"]).to_pandas(),
-        geometry=shapely.from_wkb(barriers["geometry"].to_numpy()),
-        crs=CRS,
-    ).set_index("id", drop=False)
+        huc2_dir = out_dir / huc2
 
-    joins = all_joins.filter(pc.equal(all_joins["HUC2"], huc2)).drop(["HUC2"]).to_pandas()
+        if not huc2_dir.exists():
+            os.makedirs(huc2_dir)
 
-    ##################### Cut flowlines at barriers #################
-    ### Read NHD flowlines and joins
-    print("Reading flowlines...")
-    flowline_start = time()
+        barriers = all_barriers.filter(pc.equal(all_barriers["HUC2"], huc2)).combine_chunks()
+        barriers = gp.GeoDataFrame(
+            barriers.drop(["HUC2", "geometry"]).to_pandas(),
+            geometry=shapely.from_wkb(barriers["geometry"].to_numpy()),
+            crs=CRS,
+        ).set_index("id", drop=False)
 
-    flowlines = pa.dataset.dataset(nhd_dir / huc2 / "flowlines.feather", format="feather").to_table(
-        columns=[
-            "lineID",
-            "NHDPlusID",
-            "FCode",
-            "FType",
-            "GNIS_Name",
-            "geometry",
-            "StreamOrder",
-            "StreamLevel",  # used to create network tiles
-            "AreaSqKm",
-            "TotDASqKm",
-            "AnnualFlow",
-            "AnnualVelocity",
-            "sizeclass",
-            "length",
-            "intermittent",
-            "altered",
-            "waterbody",
-        ],
-        # exclude loops and off-network flowlines
-        filter=(pc.field("loop") == False) & (pc.field("offnetwork") == False),
-    )
+        ##################### Cut flowlines at barriers #################
+        print("Reading flowlines...")
+        flowline_start = time()
 
-    sizeclass_values = pa.array(SIZECLASSES)
-    flowlines = pa.Table.from_pydict(
-        {
-            **{c: flowlines[c] for c in flowlines.column_names if c != "sizeclass"},
-            # NOTE: this converts blank size classes to nulls so they are excluded from stats
-            "sizeclass": pa.DictionaryArray.from_arrays(
-                pc.cast(pc.index_in(flowlines["sizeclass"].combine_chunks(), sizeclass_values), pa.int8()),
-                sizeclass_values,
-            ),
-        }
-    )
+        # TODO: longer term: can we just read in the ones that are split by barriers here, split them
+        # then read in the others later and concat & sort before output?
+        # Could also wait to attach atts and set types of flowlines until later, join those back in
+        # because everything except length, altered, waterbody, geometry, loop are at NHDPlusID level
+        # Need to get the max lineID for all flowlines in region though.
+        flowlines = dataset(nhd_dir / huc2 / "flowlines.feather", format="feather").to_table(
+            columns=[
+                "lineID",
+                "NHDPlusID",
+                "FCode",
+                "FType",
+                "GNIS_Name",
+                "geometry",
+                "StreamOrder",
+                "StreamLevel",  # used to create network tiles
+                "AreaSqKm",
+                "TotDASqKm",
+                "AnnualFlow",
+                "AnnualVelocity",
+                "sizeclass",
+                "length",
+                "intermittent",
+                "altered",
+                "waterbody",
+            ],
+            # exclude loops and off-network flowlines
+            filter=(pc.field("loop") == False) & (pc.field("offnetwork") == False),
+        )
 
-    flowlines = gp.GeoDataFrame(
-        flowlines.drop(["geometry"]).to_pandas(), geometry=shapely.from_wkb(flowlines["geometry"].to_numpy()), crs=CRS
-    ).set_index("lineID", drop=False)
+        sizeclass_values = pa.array(SIZECLASSES)
+        flowlines = pa.Table.from_pydict(
+            {
+                **{c: flowlines[c] for c in flowlines.column_names if c != "sizeclass"},
+                # NOTE: this converts blank size classes to nulls so they are excluded from stats
+                "sizeclass": pa.DictionaryArray.from_arrays(
+                    pc.cast(pc.index_in(flowlines["sizeclass"].combine_chunks(), sizeclass_values), pa.int8()),
+                    sizeclass_values,
+                ),
+            }
+        )
 
-    print(f"Read {len(flowlines):,} flowlines in {time() - flowline_start:.2f}s")
+        flowlines = gp.GeoDataFrame(
+            flowlines.drop(["geometry"]).to_pandas(),
+            geometry=shapely.from_wkb(flowlines["geometry"].to_numpy()),
+            crs=CRS,
+        ).set_index("lineID", drop=False)
 
-    next_segment_id = flowlines.lineID.max() + np.uint32(1)
-    flowlines, joins, barrier_joins = cut_flowlines_at_barriers(
-        flowlines, joins, barriers, next_segment_id=next_segment_id
-    )
+        print(f"Read {len(flowlines):,} flowlines in {time() - flowline_start:.2f}s")
+
+        next_segment_id = flowlines.lineID.max() + np.uint32(1)
+        flowlines, joins, barrier_joins = cut_flowlines_at_barriers(
+            flowlines, joins, barriers, next_segment_id=next_segment_id, huc2=huc2
+        )
+
+        barrier_joins = barrier_joins.join(barriers.kind)
+        barrier_joins["type"] = barrier_joins["type"].astype(join_type_dtype)
+
+        ### mark likely impoundments (waterbody flowlines upstream of dam joins)
+        dam_joins = barrier_joins.loc[barrier_joins.kind == "dam"].copy()
+        wb_flowline_ids = flowlines.loc[flowlines.waterbody].lineID.values
+        wb_joins = joins.loc[
+            # only include waterbody flowlines in network
+            joins.upstream_id.isin(wb_flowline_ids)
+            # break at any dams
+            & ~joins.upstream_id.isin(dam_joins.upstream_id.unique())
+            & (joins.upstream_id != 0)
+            & (joins.downstream_id != 0),
+            ["upstream_id", "downstream_id"],
+        ]
+        graph = DirectedGraph(
+            wb_joins.downstream_id.values.astype("int64"), wb_joins.upstream_id.values.astype("int64")
+        )
+
+        start_ids = dam_joins.loc[dam_joins.upstream_id.isin(wb_flowline_ids)].upstream_id.unique()
+
+        ### also bring in drains of any waterbodies associated with dams, so that we
+        # can mark all flowlines in these waterbodies as impoundments
+        dam_wbid = (
+            dataset(data_dir / "barriers/master/dams.feather", format="feather")
+            .to_table(
+                filter=(pc.field("HUC2") == huc2)
+                & (pc.field("primary_network") == True)
+                & (~pc.is_null(pc.field("wbID"))),
+                columns=["wbID"],
+            )["wbID"]
+            .combine_chunks()
+        )
+
+        if len(dam_wbid):
+            drain_line_ids = (
+                dataset(nhd_dir / huc2 / "waterbody_drain_points.feather", format="feather")
+                .to_table(filter=pc.is_in(pc.field("wbID"), dam_wbid), columns=["lineID"])["lineID"]
+                .to_numpy()
+                .astype("uint32")
+            )
+
+            start_ids = np.unique(np.concatenate([start_ids, drain_line_ids]))
+
+        impoundment_ids = graph.network_pairs(start_ids.astype("int64")).T[1]
+        impoundment_ids = np.unique(impoundment_ids[impoundment_ids != 0])
+        flowlines["impoundment"] = flowlines.lineID.isin(impoundment_ids)
+        flowlines["altered"] = flowlines.altered | flowlines.impoundment
+
+        print(f"Serializing {len(flowlines):,} cut flowlines...")
+
+        # convert sizeclass to categorical for smaller data / memory footprint
+        flowlines = flowlines.reset_index(drop=True)
+        flowlines.to_feather(huc2_dir / "flowlines.feather")
+
+        barrier_joins.reset_index(drop=True).to_feather(huc2_dir / "barrier_joins.feather")
+
+        ### Build lookup table of flowlines to non-impounded / unaltered waterbodies (excluding Great Lakes)
+        tree = shapely.STRtree(flowlines.geometry.values)
+
+        print("Joining segments to waterbodies")
+        waterbodies = (
+            dataset(waterbodies_dir / huc2 / "waterbodies.feather", format="feather")
+            .to_table(
+                filter=(~(pc.is_in(pc.field("wbID"), dam_wbid)))
+                & (pc.field("altered") == False)
+                & (pc.field("km2") < 8000),  # exclude Great Lakes
+                columns=["geometry", "wbID", "km2", "altered"],
+            )
+            .to_pandas()
+        )
+        waterbodies = gp.GeoDataFrame(waterbodies, geometry=shapely.from_wkb(waterbodies.geometry.values), crs=CRS)
+        left, right = tree.query(waterbodies.geometry.values, predicate="intersects")
+        pairs = pd.DataFrame(
+            {
+                "lineID": flowlines.lineID.values.take(right),
+                "wbID": waterbodies.wbID.values.take(left),
+                "km2": waterbodies.km2.values.take(left).astype("float32"),
+            }
+        )
+
+        # drop any waterbodies now marked as altered because of impoundments above
+        drop_ids = pairs.loc[pairs.lineID.isin(flowlines.loc[flowlines.impoundment].lineID.unique())].wbID.unique()
+        pairs = pairs.loc[~pairs.wbID.isin(drop_ids)].reset_index(drop=True)
+        pairs.to_feather(huc2_dir / "flowline_waterbodies.feather")
+
+        ### Build lookup table of flowlines to wetlands
+        print("Joining cut segments to wetlands")
+        wetlands = gp.read_feather(wetlands_dir / huc2 / "wetlands.feather", columns=["geometry", "id", "km2"])
+        left, right = tree.query(wetlands.geometry.values, predicate="intersects")
+        pairs = pd.DataFrame(
+            {
+                "lineID": flowlines.lineID.values.take(right),
+                "wetlandID": wetlands.id.values.take(left),
+                "km2": wetlands.km2.values.take(left).astype("float32"),
+            }
+        )
+        pairs.to_feather(huc2_dir / "flowline_wetlands.feather")
+
+        print(f"Region done in {time() - region_start:.2f}s\n\n")
+
+    ### write the updated joins by HUC2 after finishing all connected HUC2s
+    # otherwise we lose HUC2 joins
 
     # fix dtypes
-    join_type_dtype = pd.CategoricalDtype(categories=FLOWLINE_JOIN_TYPES, ordered=False)
     joins["type"] = joins["type"].astype(join_type_dtype)
-
-    barrier_joins = barrier_joins.join(barriers.kind)
-    barrier_joins["type"] = barrier_joins["type"].astype(join_type_dtype)
-
-    ### mark likely impoundments (waterbody flowlines upstream of dam joins)
-    dam_joins = barrier_joins.loc[barrier_joins.kind == "dam"].copy()
-    wb_flowline_ids = flowlines.loc[flowlines.waterbody].lineID.values
-    wb_joins = joins.loc[
-        # only include waterbody flowlines in network
-        joins.upstream_id.isin(wb_flowline_ids)
-        # break at any dams
-        & ~joins.upstream_id.isin(dam_joins.upstream_id.unique())
-        & (joins.upstream_id != 0)
-        & (joins.downstream_id != 0),
-        ["upstream_id", "downstream_id"],
-    ]
-    graph = DirectedGraph(wb_joins.downstream_id.values.astype("int64"), wb_joins.upstream_id.values.astype("int64"))
-
-    start_ids = dam_joins.loc[dam_joins.upstream_id.isin(wb_flowline_ids)].upstream_id.unique()
-
-    ### also bring in drains of any waterbodies associated with dams, so that we
-    # can mark all flowlines in these waterbodies as impoundments
-    dam_wbid = (
-        pa.dataset.dataset(data_dir / "barriers/master/dams.feather", format="feather")
-        .to_table(
-            filter=(pc.field("HUC2") == huc2)
-            & (pc.field("primary_network") == True)
-            & (~pc.is_null(pc.field("wbID"))),
-            columns=["wbID"],
-        )["wbID"]
-        .combine_chunks()
-    )
-
-    if len(dam_wbid):
-        drain_line_ids = (
-            pa.dataset.dataset(nhd_dir / huc2 / "waterbody_drain_points.feather", format="feather")
-            .to_table(filter=pc.is_in(pc.field("wbID"), dam_wbid), columns=["lineID"])["lineID"]
-            .to_numpy()
-            .astype("uint32")
-        )
-
-        start_ids = np.unique(np.concatenate([start_ids, drain_line_ids]))
-
-    impoundment_ids = graph.network_pairs(start_ids.astype("int64")).T[1]
-    impoundment_ids = np.unique(impoundment_ids[impoundment_ids != 0])
-    flowlines["impoundment"] = flowlines.lineID.isin(impoundment_ids)
-    flowlines["altered"] = flowlines.altered | flowlines.impoundment
-
-    print(f"Serializing {len(flowlines):,} cut flowlines...")
-
-    # convert sizeclass to categorical for smaller data / memory footprint
-    flowlines = flowlines.reset_index(drop=True)
-    flowlines.to_feather(huc2_dir / "flowlines.feather")
-
-    joins.reset_index(drop=True).to_feather(huc2_dir / "flowline_joins.feather")
-    barrier_joins.reset_index(drop=True).to_feather(huc2_dir / "barrier_joins.feather")
-
-    ### Build lookup table of flowlines to non-impounded / unaltered waterbodies (excluding Great Lakes)
-    tree = shapely.STRtree(flowlines.geometry.values)
-
-    print("Joining segments to waterbodies")
-    waterbodies = (
-        pa.dataset.dataset(waterbodies_dir / huc2 / "waterbodies.feather", format="feather")
-        .to_table(
-            filter=(~(pc.is_in(pc.field("wbID"), dam_wbid)))
-            & (pc.field("altered") == False)
-            & (pc.field("km2") < 8000),  # exclude Great Lakes
-            columns=["geometry", "wbID", "km2", "altered"],
-        )
-        .to_pandas()
-    )
-    waterbodies = gp.GeoDataFrame(waterbodies, geometry=shapely.from_wkb(waterbodies.geometry.values), crs=CRS)
-    left, right = tree.query(waterbodies.geometry.values, predicate="intersects")
-    pairs = pd.DataFrame(
-        {
-            "lineID": flowlines.lineID.values.take(right),
-            "wbID": waterbodies.wbID.values.take(left),
-            "km2": waterbodies.km2.values.take(left).astype("float32"),
-        }
-    )
-
-    # drop any waterbodies now marked as altered because of impoundments above
-    drop_ids = pairs.loc[pairs.lineID.isin(flowlines.loc[flowlines.impoundment].lineID.unique())].wbID.unique()
-    pairs = pairs.loc[~pairs.wbID.isin(drop_ids)].reset_index(drop=True)
-    pairs.to_feather(huc2_dir / "flowline_waterbodies.feather")
-
-    ### Build lookup table of flowlines to wetlands
-    print("Joining cut segments to wetlands")
-    wetlands = gp.read_feather(wetlands_dir / huc2 / "wetlands.feather", columns=["geometry", "id", "km2"])
-    left, right = tree.query(wetlands.geometry.values, predicate="intersects")
-    pairs = pd.DataFrame(
-        {
-            "lineID": flowlines.lineID.values.take(right),
-            "wetlandID": wetlands.id.values.take(left),
-            "km2": wetlands.km2.values.take(left).astype("float32"),
-        }
-    )
-    pairs.to_feather(huc2_dir / "flowline_wetlands.feather")
-
-    print(f"Region done in {time() - region_start:.2f}s\n\n")
+    for huc2 in group_huc2s:
+        joins.loc[joins.HUC2 == huc2].reset_index(drop=True).to_feather(out_dir / huc2 / "flowline_joins.feather")
 
 print(f"All done in {time() - start:.2f}s")

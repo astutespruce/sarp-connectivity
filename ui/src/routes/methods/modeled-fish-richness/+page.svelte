@@ -29,7 +29,15 @@
 		</a>
 		dataset. This dataset aggregates species distribution models for 415 fluvial fish species and includes
 		metrics for species richness for migratory and state-listed Species of Greatest Conservation Need
-		(SGCN) species groups.
+		(SGCN) species groups. Migratory species include potamodromous, catadromous, anadromous, diadromous,
+		and amphidromous species as defined within the
+		<a
+			href="https://www.sciencebase.gov/catalog/item/619d2dbcd34eb622f6951e8a"
+			target="_blank"
+			rel="external"
+		>
+			North American Freshwater Migratory Fish Database
+		</a>.
 		<br /><br />
 		We compiled information on species richness for migratory and state-listed SGCN species from this
 		dataset by mapping richness metrics from NHDPlusV2 medium resolution flowlines included in the dataset

@@ -1,57 +1,80 @@
+from time import time
+from typing import Annotated
+
 import pyarrow as pa
 import pyarrow.compute as pc
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Path
+from fastapi.exceptions import RequestValidationError
 from fastapi.requests import Request
 
 from api.constants import RankedBarrierTypes
-from api.dependencies import get_filter_params, get_unit_ids
+from api.db import DuckDBConnection
+from api.dependencies import get_filters
 from api.lib.compression import pack_bits
-from api.lib.extract import extract_records
 from api.lib.tiers import METRICS, calculate_tiers
 from api.logger import log, log_request
-from api.response import feather_response
+from api.response import arrow_response
 
 router = APIRouter()
 
 
 @router.get("/{barrier_type}/rank")
 async def rank(
+    db: DuckDBConnection,
     request: Request,
-    barrier_type: RankedBarrierTypes,
-    unit_ids: get_unit_ids = Depends(),
-    filters: get_filter_params = Depends(),
+    barrier_type: Annotated[RankedBarrierTypes, Path()],
+    sql_filters: Annotated[tuple[list[str], list], Depends(get_filters)],
 ):
-    """Rank a subset of barrier_type data.
-
-    Path parameters:
-    <layer> : one of LAYERS
-
-    Query parameters:
-    * id: list of ids
-    * filters are defined using a lowercased version of column name and a comma-delimited list of values
-    """
-
     log_request(request)
 
-    if len(unit_ids) == 0 and len(filters) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one summary unit layer must have ids present or at least one filter must be defined",
+    start = time()
+
+    table_name = barrier_type.value
+
+    filter_conditions, filter_params = sql_filters
+    if len(filter_conditions) == 0:
+        raise RequestValidationError(
+            [
+                {
+                    "type": "value_error",
+                    "loc": ["query"],
+                    "msg": "At least one summary unit layer must have ids present or at least one filter must be defined",
+                    "input": None,
+                }
+            ]
         )
 
-    barrier_type = barrier_type.value
+    # always extract ranked barriers unless type is road_crossings (not applicable)
+    if table_name != "road_crossings":
+        filter_conditions.append("Ranked=TRUE")
 
-    df = extract_records(
-        barrier_type, unit_ids=unit_ids, filters=filters, columns=["id", "lat", "lon"] + METRICS, ranked_only=True
-    )
-    log.info(f"selected {len(df):,} {barrier_type.replace('_', ' ')} for ranking")
+    where = " AND ".join(filter_conditions)
+
+    col_expr = ", ".join(["id", "lat", "lon"] + METRICS)
+    query = f"""
+    SELECT {col_expr} FROM {table_name}
+    WHERE {where}
+    """
+
+    table = db.sql(query, params=filter_params).to_arrow_table().combine_chunks()
+
+    if len(table) == 0:
+        tiers = pa.Table.from_pydict(
+            {
+                "id": pa.array([], type=pa.uint32()),
+                "full": pa.array([], type=pa.uint32()),
+                "perennial": pa.array([], type=pa.uint32()),
+                "mainstem": pa.array([], type=pa.uint32()),
+            }
+        )
+        return arrow_response(tiers, {"bounds": ""})
 
     # extract extent
-    xmin, xmax = pc.min_max(df["lon"]).as_py().values()
-    ymin, ymax = pc.min_max(df["lat"]).as_py().values()
-    bounds = [xmin, ymin, xmax, ymax]
+    xmin, xmax = pc.min_max(table["lon"]).as_py().values()
+    ymin, ymax = pc.min_max(table["lat"]).as_py().values()
+    bounds = ",".join(f"{v:.5f}" for v in [xmin, ymin, xmax, ymax])
 
-    tiers = calculate_tiers(df)
+    tiers = calculate_tiers(table)
 
     # pack each tier scenario into a separate 16 bit number to save space
     # 5 bits holds values 0...21 after subtracting offset
@@ -66,11 +89,13 @@ async def rank(
 
     tiers = pa.Table.from_pydict(
         {
-            "id": df["id"],
+            "id": table["id"],
             "full": pack_bits(tiers, full_tier_pack_bits),
             "perennial": pack_bits(tiers, perennial_tier_pack_bits),
             "mainstem": pack_bits(tiers, mainstem_tier_pack_bits),
         }
     )
 
-    return feather_response(tiers, bounds=bounds)
+    log.info(f"ranked {len(table):,} {table_name.replace('_', ' ')} in {time() - start:}s")
+
+    return arrow_response(tiers, {"bounds": bounds})

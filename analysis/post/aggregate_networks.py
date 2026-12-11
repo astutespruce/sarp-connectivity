@@ -3,7 +3,6 @@ from pathlib import Path
 from time import time
 from zipfile import ZIP_DEFLATED, ZipFile
 
-import duckdb
 import geopandas as gp
 import numpy as np
 import pandas as pd
@@ -22,7 +21,6 @@ from analysis.rank.lib.metrics import (
 )
 from analysis.rank.lib.networks import get_network_results, get_removed_network_results
 from api.constants import (
-    BARRIER_SEARCH_RESULT_FIELDS,
     COMBINED_API_FIELDS,
     COMBINED_EXPORT_FIELDS,
     CUSTOM_TIER_FIELDS,
@@ -41,6 +39,19 @@ from api.lib.domains import unpack_domains
 from api.metadata import get_readme, get_terms
 from api.settings import LOGO_PATH
 
+# NOTE: these are included in the API outputs for use in export_barriers.py but are NOT included in the API response or download!
+PRIORITY_FIELDS = ["ActiveList", "KeepOnActiveList"]
+
+EXPORT_FIELDS = {
+    "dams": DAM_EXPORT_FIELDS,
+    "small_barriers": SB_EXPORT_FIELDS,
+    "combined_barriers": COMBINED_EXPORT_FIELDS,
+    "largefish_barriers": COMBINED_EXPORT_FIELDS,
+    "smallfish_barriers": COMBINED_EXPORT_FIELDS,
+    "road_crossings": ROAD_CROSSING_EXPORT_FIELDS,
+}
+
+
 # NOTE: no need to aggregate stats for full / dams-only networks
 network_types = [t for t in NETWORK_TYPES if t not in {"full", "dams_only", "artificial_barriers"}]
 
@@ -48,13 +59,11 @@ start = time()
 
 data_dir = Path("data")
 barriers_dir = data_dir / "barriers/master"
-api_dir = data_dir / "api"
-api_dir.mkdir(exist_ok=True, parents=True)
 results_dir = data_dir / "barriers/networks"
 results_dir.mkdir(exist_ok=True, parents=True)
-zip_dir = api_dir / "downloads"
-zip_dir.mkdir(exist_ok=True)
-tmp_dir = Path("/tmp/sarp")
+zip_dir = data_dir / "api/downloads"
+zip_dir.mkdir(exist_ok=True, parents=True)
+tmp_dir = Path("/tmp/sarp/api")
 tmp_dir.mkdir(exist_ok=True)
 
 
@@ -114,7 +123,20 @@ dams["CriticalHabitat"] = dams.CriticalHabitat.fillna("")
 
 # export removed dams for separate API endpoint
 # NOTE: these don't have network stats for removed dams
-pd.DataFrame(dams.loc[dams.Removed, removed_dam_cols].reset_index()).to_feather(api_dir / "removed_dams.feather")
+removed_dams = pd.DataFrame(dams.loc[dams.Removed, removed_dam_cols].reset_index())
+for col in [
+    "StreamSizeClass",
+    "HUC2",
+    "HUC6",
+    "HUC8",
+    "HUC10",
+    "State",
+    "County",
+    "CongressionalDistrict",
+    "StateWRA",
+]:
+    removed_dams[col] = removed_dams[col].astype("category")
+removed_dams.to_feather(tmp_dir / "removed_dams.feather")
 
 # Drop all dropped / duplicate dams from API / tiles
 # NOTE: excluded ones are retained but don't have networks; ones on loops are
@@ -170,7 +192,7 @@ print("Saving dams for tiles and API")
 dams.reset_index().to_feather(results_dir / "dams.feather")
 
 # save for API (no private barriers)
-tmp = dams.loc[~dams.Private, DAM_API_FIELDS].reset_index()
+tmp = dams.loc[~dams.Private, DAM_API_FIELDS + PRIORITY_FIELDS].reset_index()
 
 # use categoricals to save space
 for col in [
@@ -211,7 +233,8 @@ tmp["id"] = tmp.id.astype("uint32")
 # add report URL
 tmp["URL"] = "https://tool.aquaticbarriers.org/report/dams/" + tmp.SARPID
 
-tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(api_dir / "dams.feather")
+# NOTE: we have to drop duplicate SARPIDs because of unique key requirement in DuckDB
+tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(tmp_dir / "dams.feather")
 
 
 #########################################################################################
@@ -289,7 +312,7 @@ print("Saving small barriers for tiles and API")
 small_barriers.reset_index().to_feather(results_dir / "small_barriers.feather")
 
 # save for API (no private barriers)
-tmp = small_barriers.loc[~small_barriers.Private, SB_API_FIELDS].reset_index()
+tmp = small_barriers.loc[~small_barriers.Private, SB_API_FIELDS + PRIORITY_FIELDS].reset_index()
 
 # use categoricals to save space
 for col in [
@@ -330,7 +353,7 @@ tmp["id"] = tmp.id.astype("uint32")
 tmp["URL"] = "https://tool.aquaticbarriers.org/report/combined_barriers/" + tmp.SARPID
 
 tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(
-    api_dir / "small_barriers.feather"
+    tmp_dir / "small_barriers.feather"
 )
 
 #########################################################################################
@@ -428,8 +451,6 @@ for col in ["CoastalHUC8", "Wilderness"]:
     combined[col] = combined[col].astype("uint8")
 
 
-search_barriers = None
-
 for network_type in ["combined_barriers", "largefish_barriers", "smallfish_barriers"]:
     nonremoved_networks = get_network_results(
         combined.loc[~combined.Removed], network_type=network_type, state_ranks=False, huc8_ranks=True
@@ -467,7 +488,7 @@ for network_type in ["combined_barriers", "largefish_barriers", "smallfish_barri
     scenario_results.reset_index().to_feather(results_dir / f"{network_type}.feather")
 
     # save for API (no private barriers)
-    tmp = scenario_results.loc[~scenario_results.Private, COMBINED_API_FIELDS].reset_index()
+    tmp = scenario_results.loc[~scenario_results.Private, COMBINED_API_FIELDS + PRIORITY_FIELDS].reset_index()
     # use categoricals to save space
     for col in [
         "BarrierType",
@@ -507,12 +528,8 @@ for network_type in ["combined_barriers", "largefish_barriers", "smallfish_barri
     tmp["URL"] = f"https://tool.aquaticbarriers.org/report/{network_type}/" + tmp.SARPID
 
     tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(
-        api_dir / f"{network_type}.feather"
+        tmp_dir / f"{network_type}.feather"
     )
-
-    # save for search
-    if network_type == "combined_barriers":
-        search_barriers = tmp[BARRIER_SEARCH_RESULT_FIELDS].reset_index(drop=True)
 
 
 ########################################################################################
@@ -529,13 +546,6 @@ waterfalls = waterfalls.loc[~(waterfalls.dropped | waterfalls.duplicate)].copy()
 
 waterfalls["CriticalHabitat"] = waterfalls.CriticalHabitat.fillna("")
 
-
-tmp = waterfalls.copy()
-tmp["BarrierType"] = "waterfalls"
-
-search_barriers = pd.concat(
-    [search_barriers, tmp[BARRIER_SEARCH_RESULT_FIELDS].reset_index(drop=True)], ignore_index=True
-)
 
 # backfill Unranked for compatibility (this is needed when getting networks)
 waterfalls["Unranked"] = False
@@ -583,7 +593,7 @@ print("Saving waterfalls networks for tiles and API")
 waterfalls.to_feather(results_dir / "waterfalls.feather")
 
 # save for API (no private barriers)
-tmp = waterfalls.loc[~waterfalls.Private, ["id"] + WF_API_FIELDS].reset_index()
+tmp = waterfalls.loc[~waterfalls.Private, ["id"] + WF_API_FIELDS].reset_index(drop=True)
 
 
 for col in [
@@ -620,7 +630,7 @@ verify_domains(tmp)
 tmp["id"] = tmp.id.astype("uint32")
 
 
-tmp.sort_values(by=["SARPID", "network_type"]).reset_index(drop=True).to_feather(api_dir / "waterfalls.feather")
+tmp.sort_values(by=["SARPID", "network_type"]).reset_index(drop=True).to_feather(tmp_dir / "waterfalls.feather")
 
 
 #########################################################################################
@@ -634,12 +644,6 @@ crossings["NHDPlusID"] = crossings.NHDPlusID.astype("float64")
 
 crossings["OnNetwork"] = ~(crossings.OnLoop | crossings.offnetwork_flowline)
 
-# only index non-surveyed crossings; surveyed ones already indexed as small barriers
-tmp = crossings.loc[crossings.Surveyed == 0].copy()
-tmp["BarrierType"] = "road_crossings"
-search_barriers = pd.concat(
-    [search_barriers, tmp[BARRIER_SEARCH_RESULT_FIELDS].reset_index(drop=True)], ignore_index=True
-)
 
 crossings["StreamOrderClass"] = classify_streamorder(crossings.StreamOrder)
 for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
@@ -648,7 +652,6 @@ for col in ["TESpp", "StateSGCNSpp", "RegionalSGCNSpp"]:
 crossings["AnnualFlowClass"] = classify_annual_flow(crossings.AnnualFlow)
 
 # NOTE: crossings do not have all the same filter fields; see api/constants.py::ROAD_CROSSING_FILTER_FIELDS
-
 
 for col in ["Wilderness"]:
     crossings[col] = crossings[col].astype("uint8")
@@ -666,7 +669,6 @@ tmp = crossings[ROAD_CROSSING_API_FIELDS].reset_index()
 
 for col in [
     "Source",
-    "Name",
     "StreamSizeClass",
     "Trout",
     "NativeTerritories",
@@ -685,67 +687,8 @@ verify_domains(tmp)
 # downcast id to uint32 or it breaks in UI
 tmp["id"] = tmp.id.astype("uint32")
 tmp.sort_values("SARPID").drop_duplicates(subset="SARPID").reset_index(drop=True).to_feather(
-    api_dir / "road_crossings.feather"
+    tmp_dir / "road_crossings.feather"
 )
-
-### Save barrier search items
-# TODO: split this into 2 tables: one by SARPID and one for searching name that drops all that are empty strings
-
-# create search key for search by name
-# TODO: add state name and maybe abbrevaiation
-search_barriers["search_key"] = (
-    (search_barriers["Name"] + " " + search_barriers["River"]).str.strip().str.replace("  ", " ", regex=False)
-)
-search_barriers["priority"] = search_barriers.BarrierType.map(
-    {"dams": 0, "waterfalls": 1, "small_barriers": 2, "road_crossings": 3}
-).astype("uint8")
-search_barriers = (
-    search_barriers.sort_values(by=["priority", "SARPID"]).drop_duplicates(subset="SARPID").reset_index(drop=True)
-)
-
-for col in ["Name", "River", "State", "BarrierType"]:
-    search_barriers[col] = search_barriers[col].astype("category")
-
-search_barriers.to_feather(tmp_dir / "search_barriers.feather")
-
-
-################################################################################
-### Create DuckDB database for much faster barrier lookup by SARPID and name
-################################################################################
-
-# NOTE:
-# this uses an index on SARPID, which works because it is highly selective and thus high performance;
-# name and other fields are not indexed because the current indexes in DuckDB
-# are not actually used when querying them (not selective enough), so they are
-# slower than reading directly from the feather files.
-# This excludes waterfalls, which aren't searched via the API (and also would fail unique index below)
-
-print("Creating DuckDB database for faster barrier lookup")
-out_db = api_dir / "api.db"
-if out_db.exists():
-    out_db.unlink()
-
-with duckdb.connect(str(out_db)) as con:
-    for network_type in network_types:
-        print(f"Creating {network_type} table")
-        ds = dataset(api_dir / f"{network_type}.feather", format="feather")
-        _ = con.execute(f"CREATE TABLE {network_type} AS SELECT * from ds")
-        _ = con.execute(f"CREATE UNIQUE INDEX {network_type}_sarpid_index ON {network_type} (SARPID)")
-
-    if "road_crossings" not in network_types:
-        print("Creating road_crossings table")
-        ds = dataset(api_dir / "road_crossings.feather", format="feather")
-        _ = con.execute("CREATE TABLE road_crossings AS SELECT * from ds")
-        _ = con.execute("CREATE UNIQUE INDEX road_crossings_sarpid_index ON road_crossings (SARPID)")
-
-    print("Creating seach_barriers table")
-    ds = dataset(tmp_dir / "search_barriers.feather", format="feather")
-    _ = con.execute("CREATE TABLE search_barriers AS SELECT SARPID, Name, River, State, BarrierType, lat, lon from ds")
-    _ = con.execute("CREATE UNIQUE INDEX search_barriers_sarpid_index ON search_barriers (SARPID)")
-    # create smaller table of non-empty keys for searching by name
-    _ = con.execute(
-        "CREATE TABLE search_barriers_name AS SELECT SARPID, lcase(search_key) as search_key, priority from ds where search_key != ''"
-    )
 
 
 ################################################################################
@@ -757,29 +700,19 @@ unit_ids = {"State": np.array(sorted(STATES.keys()))}
 for barrier_type in ["dams", "small_barriers", "combined_barriers", "road_crossings"]:
     print(f"Creating {zip_dir}/{barrier_type}.zip...")
 
-    warnings = None
+    columns = [c for c in EXPORT_FIELDS[barrier_type] if c not in CUSTOM_TIER_FIELDS]
 
-    columns = ["id"]
-    match barrier_type:
-        case "dams":
-            columns += DAM_EXPORT_FIELDS
-        case "small_barriers":
-            columns += SB_EXPORT_FIELDS
-        case "combined_barriers" | "largefish_barriers" | "smallfish_barriers":
-            columns += COMBINED_EXPORT_FIELDS
-        case "road_crossings":
-            columns += ROAD_CROSSING_EXPORT_FIELDS
-            warnings = "this dataset includes road/stream crossings (potential barriers) derived from the USGS Road Crossings dataset (2022) or USFS National Road / Stream crossings dataset (2024) that have not yet been surveyed for impacts to aquatic organisms.  These only include those that were snapped to the aquatic network and should not be taken as a comprehensive survey of all possible road-related barriers."
-
-    columns = [c for c in columns if c not in CUSTOM_TIER_FIELDS]
-
-    df = dataset(api_dir / f"{barrier_type}.feather", format="feather").to_table(columns=columns).combine_chunks()
+    df = dataset(tmp_dir / f"{barrier_type}.feather", format="feather").to_table(columns=columns).combine_chunks()
     if barrier_type != "road_crossings":
         df = df.sort_by([("HasNetwork", "descending")])
 
-    df = unpack_domains(df.drop(["id"]))
+    df = unpack_domains(df)
 
     ### Get metadata
+    warnings = None
+    if barrier_type == "road_crossings":
+        warnings = "this dataset includes road/stream crossings (potential barriers) derived from the USGS Road Crossings dataset (2022) or USFS National Road / Stream crossings dataset (2024) that have not yet been surveyed for impacts to aquatic organisms.  These only include those that were snapped to the aquatic network and should not be taken as a comprehensive survey of all possible road-related barriers."
+
     readme = get_readme(
         filename=filename,
         barrier_type=barrier_type,

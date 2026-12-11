@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
+import pyarrow.dataset
 import shapely
 from pyogrio import write_dataframe
 
@@ -68,6 +69,7 @@ print("\n\n---------------------------------------------------------------------
 
 df = gp.read_feather(src_dir / "waterfalls.feather")
 
+
 # TODO: remove once field is added to ArcGIS service
 if "PartnerID" not in df.columns:
     df["PartnerID"] = ""
@@ -90,13 +92,13 @@ df = df.set_index("id", drop=False)
 df["PartnerID"] = df.PartnerID.fillna("").str.strip()
 df.FallType = df.FallType.fillna("").str.strip().str.lower()
 
-df.Source = df.Source.str.strip()
+df.Source = df.Source.str.replace(r"\s+", " ", regex=True).str.strip()
 df.loc[df.Source == "Amy Cottrell, Auburn", "Source"] = "Amy Cotrell, Auburn University"
 
-df.Name = df.Name.fillna("").str.strip()
+df.Name = df.Name.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 df.loc[df.Name.str.lower().isin(["unknown"]), "Name"] = ""
-df.SourceID = df.SourceID.fillna("").str.strip()
-df.River = df.River.fillna("").str.strip()
+df.SourceID = df.SourceID.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
+df.River = df.River.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 
 df["Recon"] = df.Recon.fillna(0).astype("uint8")
 df["ManualReview"] = df.ManualReview.fillna(0).astype("uint8")
@@ -129,12 +131,12 @@ df.loc[drop_ix, "log"] = f"dropped: ManualReview one of {DROP_MANUALREVIEW}"
 drop_ix = df.SARPID.isin(
     [
         # Celilo Falls are drowned by backwaters of Dalles dam
-        "f720",
-        "f5117",
-        "f9785",
-        "f9827",
-        "f10666",
-        "f10925",
+        "wf720",
+        "wf5117",
+        "wf9785",
+        "wf9827",
+        "wf10666",
+        "wf10925",
     ]
 )
 df.loc[drop_ix, "dropped"] = True
@@ -333,7 +335,7 @@ df["FlowsToGreatLakes"] = df.NHDPlusID.isin(great_lake_ids).astype("int8")
 df.loc[~df.snapped, "FlowsToGreatLakes"] = -1
 
 # Add name from snapped flowline if not already present
-df["GNIS_Name"] = df.GNIS_Name.fillna("").str.strip()
+df["GNIS_Name"] = df.GNIS_Name.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 ix = (df.River == "") & (df.GNIS_Name != "")
 df.loc[ix, "River"] = df.loc[ix].GNIS_Name
 df = df.drop(columns=["GNIS_Name"])
@@ -419,6 +421,6 @@ snapped_waterfalls["HUC2"] = snapped_waterfalls.HUC2.astype(pd.CategoricalDtype(
 
 print(f"Serializing {len(snapped_waterfalls)} snapped waterfalls")
 snapped_waterfalls.to_feather(snapped_dir / "waterfalls.feather")
-write_dataframe(df, qa_dir / "snapped_waterfalls.fgb")
+write_dataframe(snapped_waterfalls, qa_dir / "snapped_waterfalls.fgb")
 
 print(f"All done in {time() - start:.2f}s")

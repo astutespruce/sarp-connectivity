@@ -705,7 +705,7 @@ great_lake_ids = (
 df["FlowsToGreatLakes"] = df.NHDPlusID.isin(great_lake_ids).astype("int8")
 
 # Add name from snapped flowline if not already present
-df["GNIS_Name"] = df.GNIS_Name.fillna("").str.strip()
+df["GNIS_Name"] = df.GNIS_Name.fillna("").str.replace(r"\s+", " ", regex=True).str.strip()
 ix = (df.River == "") & (df.GNIS_Name != "")
 df.loc[ix, "River"] = df.loc[ix].GNIS_Name
 df = df.drop(columns=["GNIS_Name"])

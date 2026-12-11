@@ -12,6 +12,7 @@
 
 	const {
 		id,
+		state: stateId = '',
 		bbox = null,
 		rankedDams = 0,
 		totalSmallBarriers = 0,
@@ -25,14 +26,20 @@
 	} = $derived(unit)
 
 	const name = $derived.by(() => {
-		if (layer === 'State') {
-			return STATES[id as keyof typeof STATES]
+		switch (layer) {
+			case 'State': {
+				return STATES[id as keyof typeof STATES]
+			}
+			case 'County': {
+				return `${unit.name}, ${STATE_FIPS[id.slice(0, 2) as keyof typeof STATE_FIPS]}`
+			}
+			case 'CongressionalDistrict': {
+				return `${STATES[stateId as keyof typeof STATES]} ${unit.name}`
+			}
+			default: {
+				return unit.name || id
+			}
 		}
-		if (layer === 'County') {
-			return `${unit.name}, ${STATE_FIPS[id.slice(0, 2) as keyof typeof STATE_FIPS]}`
-		}
-
-		return unit.name || id
 	})
 
 	const totalRoadBarriers = $derived(totalSmallBarriers + unsurveyedRoadCrossings)
@@ -231,8 +238,8 @@
 		{/if}
 	</div>
 	<div class="flex flex-none flex-col gap-2 items-end">
-		<Button variant="close" onclick={() => onDelete(unit)} aria-label={`remove ${name} from list`}
-			><CloseIcon class="size-5" />
+		<Button variant="close" onclick={() => onDelete(unit)} aria-label={`remove ${name} from list`}>
+			<CloseIcon class="size-5" />
 		</Button>
 
 		{#if bbox}

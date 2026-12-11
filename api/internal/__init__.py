@@ -16,9 +16,10 @@ router.include_router(barrier_rank_router)
 router.include_router(barrier_details_router)
 router.include_router(barrier_search_router)
 
-router.include_router(map_unit_details_router)
-router.include_router(map_unit_list_router)
+# NOTE: search router must be declared first
 router.include_router(map_unit_search_router)
+router.include_router(map_unit_list_router)
+router.include_router(map_unit_details_router)
 
 # this must come last due to variable path
 router.include_router(barrier_download_router)

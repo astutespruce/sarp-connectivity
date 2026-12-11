@@ -4,28 +4,22 @@ from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from time import time
+from typing import Annotated
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import arq
 from arq.jobs import Job, JobStatus
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import Path as PathParam
+from fastapi.exceptions import RequestValidationError
 from fastapi.requests import Request
 from fastapi.responses import JSONResponse
 from pyarrow.csv import write_csv
 
-from api.constants import (
-    COMBINED_EXPORT_FIELDS,
-    CUSTOM_TIER_FIELDS,
-    DAM_EXPORT_FIELDS,
-    ROAD_CROSSING_EXPORT_FIELDS,
-    SB_EXPORT_FIELDS,
-    Formats,
-    FullySupportedBarrierTypes,
-    Scenarios,
-)
-from api.dependencies import get_filter_params, get_unit_ids
+from api.constants import Formats, FullySupportedBarrierTypes, Scenarios
+from api.db import DuckDBConnection, get_db_background_task
+from api.dependencies import get_filters, get_unit_ids
 from api.lib.download import extract_for_download
-from api.lib.extract import get_record_count
 from api.lib.progress import get_progress, set_progress
 from api.logger import log, log_request
 from api.metadata import get_readme, get_terms
@@ -47,11 +41,12 @@ download_prefix = "/api/v1" if PROVIDE_DOWNLOAD_ENDPOINTS else ""
 
 @router.post("/{barrier_type}/{format}")
 async def download(
+    db: DuckDBConnection,
     request: Request,
-    barrier_type: FullySupportedBarrierTypes,
-    format: Formats = Formats.csv,
-    unit_ids: get_unit_ids = Depends(),
-    filters: get_filter_params = Depends(),
+    barrier_type: Annotated[FullySupportedBarrierTypes, PathParam()],
+    sql_filters: Annotated[tuple[list[str], list], Depends(get_filters)],
+    format: Annotated[Formats, PathParam()],
+    unit_ids: Annotated[dict, Depends(get_unit_ids)],
     custom_rank: bool = False,
     ranked_only: bool = False,
     sort: Scenarios = Scenarios.NCWC,
@@ -70,19 +65,36 @@ async def download(
 
     log_request(request)
 
-    if len(unit_ids) == 0 and len(filters) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one summary unit layer must have ids present or at least one filter must be defined",
+    table_name = barrier_type.value
+
+    filter_conditions, filter_params = sql_filters
+    if len(filter_conditions) == 0:
+        raise RequestValidationError(
+            [
+                {
+                    "type": "value_error",
+                    "loc": ["query"],
+                    "msg": "At least one summary unit layer must have ids present or at least one filter must be defined",
+                    "input": None,
+                }
+            ]
         )
 
-    # always ignore it for road crossings
-    if barrier_type == "road_crossings":
-        ranked_only = False
+    if table_name != "road_crossings" and ranked_only:
+        filter_conditions.append("Ranked=True")
 
-    count = get_record_count(barrier_type, unit_ids=unit_ids, filters=filters, ranked_only=ranked_only)
-    download_message = f"selected {count:,} {barrier_type.replace('_', ' ')}"
+    where = " AND ".join(filter_conditions)
 
+    count_query = f"""
+    SELECT count(*) as estimated_total FROM (SELECT 1 FROM {table_name} WHERE {where} LIMIT {MAX_IMMEDIATE_DOWNLOAD_RECORDS + 1})
+    """
+
+    count = db.sql(count_query, params=filter_params).fetchall()[0][0]
+    count_message = f"{MAX_IMMEDIATE_DOWNLOAD_RECORDS}+" if count > MAX_IMMEDIATE_DOWNLOAD_RECORDS else f"{count:,}"
+
+    download_message = f"selected {count_message} {table_name.replace('_', ' ')}"
+
+    # TODO: update task to pass in where and params
     # always download road crossings in background task to avoid counting
     if count > MAX_IMMEDIATE_DOWNLOAD_RECORDS:
         log.info(f"{download_message} for download via background task")
@@ -95,9 +107,9 @@ async def download(
                 barrier_type=barrier_type,
                 format=format,
                 unit_ids=unit_ids,
-                filters=filters,
+                where=where,
+                filter_params=filter_params,
                 custom_rank=custom_rank,
-                ranked_only=ranked_only,
                 sort=sort,
                 _queue_name=REDIS_QUEUE,
             )
@@ -113,62 +125,44 @@ async def download(
 
     log.info(f"{download_message} for immediate download")
 
-    barrier_type = barrier_type.value
-    format = format.value
-    sort = sort.value
-
-    columns = ["id"]
     warnings = None
-    match barrier_type:
-        case "dams":
-            columns += DAM_EXPORT_FIELDS
-        case "small_barriers":
-            columns += SB_EXPORT_FIELDS
-        case "combined_barriers" | "largefish_barriers" | "smallfish_barriers":
-            columns += COMBINED_EXPORT_FIELDS
-        case "road_crossings":
-            columns += ROAD_CROSSING_EXPORT_FIELDS
-            warnings = "this dataset includes road/stream crossings (potential barriers) derived\nfrom the USGS Road Crossings dataset (2022) or USFS National Road / Stream crossings dataset (2024)\nthat have not yet been surveyed for impacts to aquatic organisms.  Unsurveyed\ncrossings are limited to those that were snapped to the aquatic network and should\nnot be taken as a comprehensive survey of all possible road-related barriers."
+    if table_name == "road_crossings":
+        warnings = "this dataset includes road/stream crossings (potential barriers) derived\nfrom the USGS Road Crossings dataset (2022), USFS National Road / Stream crossings dataset (2024), and other data sources\nthat have not yet been surveyed for impacts to aquatic organisms.  Unsurveyed\ncrossings are limited to those that were snapped to the aquatic network and should\nnot be taken as a comprehensive survey of all possible road-related barriers."
 
-    columns = [c for c in columns if c not in CUSTOM_TIER_FIELDS]
-
-    df = extract_for_download(
-        barrier_type,
-        unit_ids=unit_ids,
-        filters=filters,
-        columns=columns,
-        ranked_only=ranked_only,
-        custom_rank=custom_rank,
-        sort=sort,
-    )
+    table = extract_for_download(db, barrier_type, where, filter_params, custom_rank=custom_rank, sort=sort)
 
     tmp_dir = Path(tempfile.mkdtemp(dir=CUSTOM_DOWNLOAD_DIR))
     # grant permissions to Caddy to read from this directory; the default is too restrictive
     os.chmod(tmp_dir, 0o755)
 
-    filename = f"road_stream_crossings.{format}" if barrier_type == "road_crossings" else f"{barrier_type}.{format}"
+    extension = format.value
+    filename = (
+        f"road_stream_crossings.{extension}"
+        if barrier_type.value == "road_crossings"
+        else f"{barrier_type.value}.{extension}"
+    )
 
     ### Get metadata
     readme = get_readme(
         filename=filename,
-        barrier_type=barrier_type,
-        fields=df.column_names,
+        barrier_type=barrier_type.value,
+        fields=table.column_names,
         unit_ids=unit_ids,
         warnings=warnings,
     )
     terms = get_terms()
 
     # other types will be rejected above
-    if format == "csv":
+    if format == Formats.csv:
         with (
-            open(tmp_dir / f"{barrier_type}.zip", "wb") as out,
+            open(tmp_dir / f"{barrier_type.value}.zip", "wb") as out,
             ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=5) as zf,
         ):
             csv_stream = BytesIO()
-            write_csv(df, csv_stream)
+            write_csv(table, csv_stream)
 
             # release memory
-            del df
+            del table
 
             zf.writestr(filename, csv_stream.getvalue())
             zf.writestr("README.txt", readme)
@@ -178,7 +172,7 @@ async def download(
         return JSONResponse(
             content={
                 "status": "success",
-                "path": f"{download_prefix}/downloads/custom/{tmp_dir.name}/{barrier_type}.zip",
+                "path": f"{download_prefix}/downloads/custom/{tmp_dir.name}/{barrier_type.value}.zip",
             }
         )
 
@@ -187,42 +181,23 @@ async def custom_download_task(
     ctx,
     barrier_type: FullySupportedBarrierTypes,
     unit_ids: dict,
-    filters: dict,
+    where: str,
+    filter_params: list,
     format: Formats,
     custom_rank: bool,
-    ranked_only: bool,
     sort: Scenarios,
 ):
     await set_progress(ctx["redis"], ctx["job_id"], "0", "Extracting data")
 
-    barrier_type = barrier_type.value
-    format = format.value
-    sort = sort.value
-
-    columns = ["id"]
-    warnings = None
-    match barrier_type:
-        case "dams":
-            columns += DAM_EXPORT_FIELDS
-        case "small_barriers":
-            columns += SB_EXPORT_FIELDS
-        case "combined_barriers" | "largefish_barriers" | "smallfish_barriers":
-            columns += COMBINED_EXPORT_FIELDS
-        case "road_crossings":
-            columns += ROAD_CROSSING_EXPORT_FIELDS
-            warnings = "this dataset includes road/stream crossings (potential barriers) derived\nfrom the USGS Road Crossings dataset (2022) or USFS National Road / Stream crossings dataset (2024)\nthat have not yet been surveyed for impacts to aquatic organisms.  Unsurveyed\ncrossings are limited to those that were snapped to the aquatic network and should\nnot be taken as a comprehensive survey of all possible road-related barriers."
-
-    columns = [c for c in columns if c not in CUSTOM_TIER_FIELDS]
-
-    df = extract_for_download(
-        barrier_type,
-        unit_ids=unit_ids,
-        filters=filters,
-        columns=columns,
-        custom_rank=custom_rank,
-        ranked_only=ranked_only,
-        sort=sort,
-    )
+    with get_db_background_task() as db:
+        table = extract_for_download(
+            db,
+            barrier_type,
+            where=where,
+            filter_params=filter_params,
+            custom_rank=custom_rank,
+            sort=sort,
+        )
 
     await set_progress(ctx["redis"], ctx["job_id"], "50", "Creating zip file")
 
@@ -230,13 +205,22 @@ async def custom_download_task(
     # grant permissions to Caddy to read from this directory; the default is too restrictive
     os.chmod(tmp_dir, 0o755)
 
-    filename = f"road_stream_crossings.{format}" if barrier_type == "road_crossings" else f"{barrier_type}.{format}"
+    extension = format.value
+    filename = (
+        f"road_stream_crossings.{extension}"
+        if barrier_type.value == "road_crossings"
+        else f"{barrier_type.value}.{extension}"
+    )
 
     ### Get metadata
+    warnings = None
+    if barrier_type.value == "road_crossings":
+        warnings = "this dataset includes road/stream crossings (potential barriers) derived\nfrom the USGS Road Crossings dataset (2022), USFS National Road / Stream crossings dataset (2024), and other data sources\nthat have not yet been surveyed for impacts to aquatic organisms.  Unsurveyed\ncrossings are limited to those that were snapped to the aquatic network and should\nnot be taken as a comprehensive survey of all possible road-related barriers."
+
     readme = get_readme(
         filename=filename,
-        barrier_type=barrier_type,
-        fields=df.column_names,
+        barrier_type=barrier_type.value,
+        fields=table.column_names,
         unit_ids=unit_ids,
         warnings=warnings,
     )
@@ -245,13 +229,12 @@ async def custom_download_task(
     # other types will be rejected before calling into this
     if format == "csv":
         with (
-            open(tmp_dir / f"{barrier_type}.zip", "wb") as out,
+            open(tmp_dir / f"{barrier_type.value}.zip", "wb") as out,
             ZipFile(out, "w", compression=ZIP_DEFLATED, compresslevel=5) as zf,
         ):
             csv_stream = BytesIO()
-            write_csv(df, csv_stream)
-
-            del df
+            write_csv(table, csv_stream)
+            del table
 
             zf.writestr(filename, csv_stream.getvalue())
             zf.writestr("README.txt", readme)
@@ -260,7 +243,7 @@ async def custom_download_task(
 
     await set_progress(ctx["redis"], ctx["job_id"], "100", "All done")
 
-    return f"{tmp_dir.name}/{barrier_type}.zip"
+    return f"{tmp_dir.name}/{barrier_type.value}.zip"
 
 
 @router.get("/downloads/status/{job_id}")

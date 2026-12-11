@@ -1,11 +1,13 @@
 import logging
 import shutil
+from logging.config import dictConfig
 from time import time
 
 import arq
 import sentry_sdk
 from arq import cron
 
+from api.db import close_db, open_db
 from api.internal.barriers.download import custom_download_task
 from api.settings import (
     CUSTOM_DOWNLOAD_DIR,
@@ -55,10 +57,12 @@ async def startup(ctx):
     pool = await arq.create_pool(REDIS)
     ctx["redis"] = pool
 
+    open_db()
+
     # clear queue on startup to prevent any stuck jobs from overwhelming the server
     await pool.delete(REDIS_QUEUE)
 
-    logging.config.dictConfig(
+    dictConfig(
         {
             "version": 1,
             "disable_existing_loggers": False,
@@ -94,6 +98,8 @@ async def startup(ctx):
 
 async def shutdown(ctx):
     await ctx["redis"].close()
+
+    close_db()
 
 
 class WorkerSettings:
