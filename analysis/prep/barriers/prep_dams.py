@@ -278,7 +278,7 @@ for column in (
 
     # Standardize the casing of the name
     if column in {"River", "Name", "OtherName"}:
-        df[col] = df[col].str.title()
+        df[column] = df[column].str.title()
 
 
 # If source is Open Street Map, update

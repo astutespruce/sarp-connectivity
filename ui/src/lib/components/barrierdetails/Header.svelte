@@ -37,6 +37,11 @@
 			<div class="text-xl font-bold leading-tight">
 				{name}
 			</div>
+
+			<div class="text-sm text-muted-foreground">
+				ID: {sarpid}
+			</div>
+
 			{#if removed}
 				<div class="flex gap-1 items-center my-1">
 					<div class="flex gap-2 items-center">
@@ -80,14 +85,16 @@
 				</div>
 			{/if}
 		</div>
-		<Button variant="close" onclick={onClose} aria-label="close barrier details"
-			><CloseIcon class="size-6" /></Button
-		>
+		<Button variant="close" onclick={onClose} aria-label="close barrier details">
+			<CloseIcon class="size-6" />
+		</Button>
 	</div>
 
 	<div class="flex text-muted-foreground text-sm mt-1">
 		<div class="flex-auto">
-			{!isEmptyString(state) ? `${county} County, ${STATES[state as keyof typeof STATES]}` : ''}
+			<div>
+				{!isEmptyString(state) ? `${county} County, ${STATES[state as keyof typeof STATES]}` : ''}
+			</div>
 		</div>
 		<div class="flex-none text-right">
 			{formatNumber(lat, 3)}

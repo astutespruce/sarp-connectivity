@@ -167,16 +167,14 @@ small_barrier_columns = [
 ]
 
 
-data_version = "11_25_2026"
+data_version = "12_11_2026"
 
 
 src_dir = Path("data/barriers/source")
 
 gdb = src_dir / f"NABI_input_{data_version}.gdb"
 layers = list_layers(gdb)[:, 0].tolist()
-# temporary hack; 11/25/2026 version doesn't use clean names
-public_layer = next(l for l in layers if "SMASH" in l and not "PRIVATE" in l)
-# public_layer = next(l for l in layers if "MASTER" in l)
+public_layer = next(l for l in layers if "MASTER" in l)
 private_layer = next(l for l in layers if "PRIVATE" in l)
 
 ### Extract domains
@@ -268,6 +266,7 @@ if len(missing):
 # FIXME: remove once SARPIDs updated in master
 # standardize "f" prefix to "wf" to match all other types
 if waterfalls.SARPID.str.startswith("f").any():
+    print("backfilling SARPIDs for waterfalls")
     waterfalls["SARPID"] = waterfalls.SARPID.str.replace("f", "wf")
 
 

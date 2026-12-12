@@ -8,6 +8,7 @@
 
 	const {
 		barrierType,
+		sarpid,
 		name,
 		county,
 		state,
@@ -58,6 +59,11 @@
 
 <div class="leading-tight">
 	<h1 class="font-bold text-xl sm:text-[1.75rem] leading-tight">{name}</h1>
+
+	<div class="text-sm text-muted-foreground">
+		ID: {sarpid}
+	</div>
+
 	{#if removed}
 		<div class="flex items-center gap-2 mt-1 mb-4">
 			<RemovedBarrierIcon class="text-blue-8 size-5" />

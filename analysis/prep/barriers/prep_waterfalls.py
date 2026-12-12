@@ -264,7 +264,7 @@ if drop_ix.sum():
     df = df.loc[~drop_ix].copy()
 
 # Cleanup HUC, state, county columns that weren't assigned
-for col in [
+for column in [
     "HUC2",
     "HUC4",
     "HUC6",
@@ -279,7 +279,7 @@ for col in [
     "State",
     "CongressionalDistrict",
 ]:
-    df[col] = df[col].fillna("").astype("str")
+    df[column] = df[column].fillna("").astype("str")
 
 df["CoastalHUC8"] = df.CoastalHUC8.fillna(0).astype("bool")
 
