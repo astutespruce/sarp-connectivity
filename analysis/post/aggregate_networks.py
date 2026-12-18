@@ -133,6 +133,7 @@ for col in [
     "State",
     "County",
     "CongressionalDistrict",
+    "Township",
     "StateWRA",
 ]:
     removed_dams[col] = removed_dams[col].astype("category")

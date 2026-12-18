@@ -7,7 +7,7 @@
 	const adminLayerOptions: LayerOption[] = [
 		{ value: 'State', label: 'State' },
 		{ value: 'County', label: 'County' },
-		{ value: 'CongressionalDistrict', label: 'Congressional Districts' }
+		{ value: 'Township', label: 'Township (Northeast)' }
 	]
 
 	const hucLayerOptions: LayerOption[] = [
@@ -18,6 +18,7 @@
 	]
 
 	const otherLayerOptions: LayerOption[] = [
+		{ value: 'CongressionalDistrict', label: 'Congressional Districts' },
 		{ value: 'StateWRA', label: 'State Water Resource Areas' }
 	]
 
@@ -32,7 +33,7 @@
 	</div>
 
 	<div class="mt-8">
-		<h3 class="text-lg">Administrative / political unit</h3>
+		<h3 class="text-lg">Administrative unit</h3>
 
 		<ButtonGroup class="mt-1 w-full">
 			{#each adminLayerOptions as option (option.value)}
@@ -67,7 +68,7 @@
 
 	<div class="mt-12">
 		<h3 class="text-lg">Other units</h3>
-		<ButtonGroup class="mt-1 w-full">
+		<div class="space-y-4">
 			{#each otherLayerOptions as option (option.value)}
 				<Button
 					class="h-auto not-first:ml-px bg-blue-1 text-foreground  hover:bg-blue-2"
@@ -78,7 +79,7 @@
 					{option.label}
 				</Button>
 			{/each}
-		</ButtonGroup>
+		</div>
 		<div class="text-xs text-muted-foreground mt-2">
 			State water resource areas currently include Washington State Water Resource Inventory Areas.
 		</div>

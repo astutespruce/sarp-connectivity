@@ -1685,7 +1685,7 @@ export const SYSTEMS = {
 }
 
 export const SYSTEM_UNITS = {
-	ADM: ['State', 'County'],
+	ADM: ['State', 'County', 'Township'],
 	HUC: ['HUC2', 'HUC6', 'HUC8', 'HUC10', 'HUC12'],
 	OTHER: ['StateWRA']
 }
@@ -1705,6 +1705,7 @@ export const SCENARIOS = {
 export const LAYER_NAMES = {
 	State: 'State',
 	County: 'County',
+	Township: 'Township',
 	CongressionalDistrict: 'Congressional district',
 	HUC6: 'Basin',
 	HUC8: 'Subbasin',

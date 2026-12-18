@@ -35,6 +35,7 @@
 		basin,
 		subwatershed,
 		congressionaldistrict = null,
+		township = null,
 		ownertype = null,
 		barrierownertype = null,
 		fercregulated = null,
@@ -342,6 +343,12 @@
 			Based on data provided by
 			<a href="https://native-land.ca/" target="_blank" rel="external">Native Land Digital</a>
 		</div>
+	</Entry>
+{/if}
+
+{#if township}
+	<Entry label="Township">
+		{township}
 	</Entry>
 {/if}
 

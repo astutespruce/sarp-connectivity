@@ -30,7 +30,8 @@
 			case 'State': {
 				return STATES[id as keyof typeof STATES]
 			}
-			case 'County': {
+			case 'County':
+			case 'Township': {
 				return `${unit.name}, ${STATE_FIPS[id.slice(0, 2) as keyof typeof STATE_FIPS]}`
 			}
 			case 'CongressionalDistrict': {

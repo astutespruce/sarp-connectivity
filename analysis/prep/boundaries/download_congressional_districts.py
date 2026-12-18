@@ -6,9 +6,6 @@ import httpx
 import pandas as pd
 from pyogrio import read_dataframe
 
-from analysis.constants import CRS
-from analysis.lib.util import append
-
 URL = "https://www2.census.gov/geo/tiger/TIGER2025/CD/tl_2025_{district:02d}_cd119.zip"
 
 # NOTE: this is a discontiguous series between 01 and 78, some will be missing

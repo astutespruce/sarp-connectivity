@@ -4,7 +4,9 @@ from pathlib import Path
 import geopandas as gp
 import numpy as np
 import pandas as pd
+import pyarrow.compute as pc
 import shapely
+from pyarrow.dataset import dataset
 from pyogrio import read_dataframe
 
 from analysis.constants import CRS, GEO_CRS, REGION_STATES, SARP_STATES, STATES
@@ -13,12 +15,38 @@ from analysis.lib.geometry import dissolve, make_valid, to_multipolygon, unwrap_
 warnings.filterwarnings("ignore", message=".*more than 100 parts.*")
 
 
-def encode_bbox(geometries):
-    return np.apply_along_axis(
-        lambda bbox: ",".join([str(v) for v in bbox]),
-        arr=shapely.bounds(geometries).round(3).tolist(),
-        axis=1,
+def add_bounds(df):
+    geo_df = df[["geometry"]].to_crs(GEO_CRS).explode(ignore_index=False)
+
+    # unwrap around meridian if needed
+    geo_df["geometry"] = unwrap_antimeridian(geo_df.geometry.values)
+    bounds = (
+        geo_df.bounds.rename(columns={"minx": "xmin", "miny": "ymin", "maxx": "xmax", "maxy": "ymax"})
+        .groupby(level=0)
+        .agg({"xmin": "min", "ymin": "min", "xmax": "max", "ymax": "max"})
+        .astype("float32")
     )
+
+    return df.join(bounds)
+
+
+def add_overlapping_states(df, states):
+    left, right = shapely.STRtree(df.geometry.values).query(states.geometry.values, predicate="intersects")
+    overlapping_states = (
+        pd.DataFrame(
+            {
+                "state": states.id.values.take(left),
+            },
+            index=df.index.values.take(right),
+        )
+        .groupby(level=0)
+        .agg({"state": "unique"})
+    )
+    overlapping_states["state"] = overlapping_states.state.apply(sorted).apply(",".join)
+
+    df = df.join(overlapping_states)
+    df["state"] = df.state.fillna("")
+    return df
 
 
 data_dir = Path("data")
@@ -46,6 +74,7 @@ states = (
     .reset_index(drop=True)
 )
 states["geometry"] = to_multipolygon(states.geometry.values)
+states = add_bounds(states)
 states.to_feather(out_dir / "states.feather")
 
 # unwrap the parts on the other side of the antimeridian
@@ -67,11 +96,12 @@ bnd_df = gp.GeoDataFrame(
     crs=GEO_CRS,
 )
 bnd_df["geometry"] = to_multipolygon(bnd_df.geometry.values)
+bnd_df = add_bounds(bnd_df)
 bnd_df.to_feather(out_dir / "region_boundary.feather")
 
-
 bnd = bnd_df.loc[bnd_df.id == "total"].to_crs(CRS).geometry.values[0]
-bnd_geo = bnd_df.loc[bnd_df.id == "total"].geometry.values[0]
+shapely.prepare(bnd)
+
 
 ################################################################################
 ### Extract HUC2 units that intersect boundaries
@@ -94,7 +124,8 @@ huc2 = gp.GeoDataFrame(
     geometry="geometry",
     crs=huc2.crs,
 ).reset_index()
-
+huc2 = add_overlapping_states(huc2, states)
+huc2 = add_bounds(huc2)
 huc2.to_feather(out_dir / "huc2.feather")
 
 ################################################################################
@@ -119,7 +150,9 @@ huc4 = (
     .reset_index(drop=True)
 )
 huc4["HUC2"] = huc4.HUC4.str[:2]
-
+huc4 = add_overlapping_states(huc4, states)
+huc4["in_region"] = shapely.intersects(bnd, huc4.geometry.values)
+huc4 = add_bounds(huc4)
 huc4.to_feather(out_dir / "huc4.feather")
 
 ################################################################################
@@ -140,6 +173,9 @@ for huc_level in range(6, 13, 2):
         .sort_values(f"HUC{huc_level}")
         .reset_index(drop=True)
     )
+    hucs = add_overlapping_states(hucs, states)
+    hucs = add_bounds(hucs)
+    hucs["in_region"] = shapely.intersects(bnd, hucs.geometry.values)
     hucs.to_feather(out_dir / f"huc{huc_level}.feather")
 
     del hucs
@@ -162,13 +198,14 @@ counties = (
     .sort_values(by="COUNTYFIPS")
     .reset_index(drop=True)
 )
-# use COUNTYFIPS as id
+# use COUNTYFIPS as id; TODO: drop redundant COUNTYFIPS column and just use id
 counties["id"] = counties.COUNTYFIPS.values
 counties = counties.join(
     states.set_index("STATEFIPS")[["id", "name"]].rename(columns={"id": "state", "name": "state_name"}), on="STATEFIPS"
 )
 
 counties["geometry"] = to_multipolygon(counties.geometry.values)
+counties = add_bounds(counties)
 counties.to_feather(out_dir / "counties.feather")
 del counties
 
@@ -190,9 +227,32 @@ cd = cd.join(
 
 cd["id"] = cd.state + cd.District
 cd["geometry"] = to_multipolygon(cd.geometry.values)
+cd = add_bounds(cd)
 cd.to_feather(out_dir / "congressional_districts.feather")
 del cd
 
+
+################################################################################
+### Extract Northeast townships (county subdivisions)
+################################################################################
+towns = (
+    gp.read_feather(src_dir / "northeast_townships.feather", columns=["geometry", "GEOID", "STATEFP", "NAMELSAD"])
+    .to_crs(CRS)
+    .rename(columns={"STATEFP": "STATEFIPS", "GEOID": "id", "NAMELSAD": "name"})
+)
+towns = (
+    towns.join(
+        states.set_index("STATEFIPS")[["id", "name"]].rename(columns={"id": "state", "name": "state_name"}),
+        on="STATEFIPS",
+        how="inner",
+    )
+    .drop(columns=["STATEFIPS"])
+    .reset_index(drop=True)
+)
+towns["geometry"] = to_multipolygon(towns.geometry.values)
+towns = add_bounds(towns)
+towns.to_feather(out_dir / "northeast_townships.feather")
+del towns
 
 ################################################################################
 ### Process Fish Habitat Partnership boundaries
@@ -235,6 +295,7 @@ fhp = pd.concat(
     ],
     ignore_index=True,
 )
+fhp = add_bounds(fhp)
 fhp.to_feather(out_dir / "fhp_boundary.feather")
 del fhp
 
@@ -252,190 +313,74 @@ wa_wria["state"] = "WA"
 
 # WA is only one for now
 state_wra = wa_wria
+state_wra = add_bounds(state_wra)
 state_wra.to_feather(out_dir / "state_water_resource_areas.feather")
 del state_wra
-
 
 ################################################################################
 ### Compile all of analysis units above for use in the API
 ################################################################################
 print("Compiling analysis units...")
 
-### Regions
-# NOTE: these are already in WGS84 and handle antimeridian correctly
-region_geo_df = gp.read_feather(out_dir / "region_boundary.feather").to_crs(GEO_CRS)
-region_geo_df = region_geo_df.loc[region_geo_df.id != "total"].copy()
-region_geo_df["bbox"] = encode_bbox(region_geo_df.geometry.values)
-region_geo_df["state"] = ""
-region_geo_df["layer"] = "Region"
-region_geo_df["name"] = ""  # not used
+bounds_cols = ["xmin", "ymin", "xmax", "ymax"]
 
+regions = pd.read_feather(out_dir / "region_boundary.feather", columns=["id"] + bounds_cols)
+regions["layer"] = "Region"
+regions["name"] = ""  # not used
+regions["state"] = ""  # not used
 
-### States
-state_geo_df = (
-    gp.read_feather(out_dir / "states.feather", columns=["geometry", "id", "name", "STATEFIPS"])
-    .to_crs(GEO_CRS)
-    .explode(ignore_index=True)
+states = pd.read_feather(out_dir / "states.feather", columns=["id", "name"] + bounds_cols)
+states["layer"] = "State"
+states["state"] = ""
+
+counties = pd.read_feather(out_dir / "counties.feather", columns=["id", "name", "state"] + bounds_cols)
+counties["layer"] = "County"
+
+cd = pd.read_feather(out_dir / "congressional_districts.feather", columns=["id", "name", "state"] + bounds_cols)
+cd["layer"] = "CongressionalDistrict"
+
+towns = pd.read_feather(out_dir / "northeast_townships.feather", columns=["id", "name", "state"] + bounds_cols)
+towns["layer"] = "Township"
+
+state_wra = pd.read_feather(
+    out_dir / "state_water_resource_areas.feather", columns=["id", "name", "state"] + bounds_cols
 )
-# unwrap Alaska around antimeridian
-state_geo_df["geometry"] = unwrap_antimeridian(state_geo_df.geometry.values)
-state_geo_df = gp.GeoDataFrame(
-    state_geo_df.groupby("id")
-    .agg(
-        {"geometry": shapely.multipolygons, **{c: "first" for c in state_geo_df.columns if c not in {"geometry", "id"}}}
-    )
-    .reset_index(),
-    geometry="geometry",
-    crs=GEO_CRS,
-)
-state_geo_df["bbox"] = encode_bbox(state_geo_df.geometry.values)
-state_geo_df["state"] = ""  # not used for these
-state_geo_df["layer"] = "State"
+state_wra["layer"] = "StateWRA"
 
+fhp = pd.read_feather(out_dir / "fhp_boundary.feather", columns=["id", "name"] + bounds_cols)
+fhp["state"] = ""  # not used
+fhp["layer"] = "FishHabitatPartnership"
 
-### Counties
-county_geo_df = (
-    gp.read_feather(out_dir / "counties.feather", columns=["geometry", "state", "state_name", "id", "name"])
-    .to_crs(GEO_CRS)
-    .explode(ignore_index=True)
-)
-# Unwrap Alaska counties around antimeridian
-county_geo_df["geometry"] = unwrap_antimeridian(county_geo_df.geometry.values)
-county_geo_df = gp.GeoDataFrame(
-    county_geo_df.groupby("id")
-    .agg(
-        {
-            "geometry": shapely.multipolygons,
-            **{c: "first" for c in county_geo_df.columns if c not in {"geometry", "id"}},
-        }
-    )
-    .reset_index(),
-    geometry="geometry",
-    crs=GEO_CRS,
-)
-county_geo_df["name"] = county_geo_df["name"]
-county_geo_df["bbox"] = encode_bbox(county_geo_df.geometry.values)
-county_geo_df["layer"] = "County"
-
-### Congressional districts
-cd_geo_df = (
-    gp.read_feather(out_dir / "congressional_districts.feather", columns=["geometry", "id", "name", "state"])
-    .to_crs(GEO_CRS)
-    .explode(ignore_index=True)
-)
-# Unwrap Alaska congressional around antimeridian
-cd_geo_df["geometry"] = unwrap_antimeridian(cd_geo_df.geometry.values)
-cd_geo_df = gp.GeoDataFrame(
-    cd_geo_df.groupby("id")
-    .agg(
-        {
-            "geometry": shapely.multipolygons,
-            **{c: "first" for c in cd_geo_df.columns if c not in {"geometry", "id"}},
-        }
-    )
-    .reset_index(),
-    geometry="geometry",
-    crs=GEO_CRS,
-)
-cd_geo_df["bbox"] = encode_bbox(cd_geo_df.geometry.values)
-cd_geo_df["layer"] = "CongressionalDistrict"
-
-
-### Water resource areas
-state_wra_geo_df = gp.read_feather(
-    out_dir / "state_water_resource_areas.feather", columns=["geometry", "id", "name", "state"]
-).to_crs(GEO_CRS)
-state_wra_geo_df["bbox"] = encode_bbox(state_wra_geo_df.geometry.values)
-state_wra_geo_df["layer"] = "StateWRA"
-# NOTE: trim state code from id
-state_wra_geo_df["name"] = state_wra_geo_df["name"] + " (" + state_wra_geo_df.id.str[2:] + ")"
-
-
-### Fish habitat partnerships
-fhp_geo_df = (
-    gp.read_feather(out_dir / "fhp_boundary.feather", columns=["geometry", "id", "name"])
-    .to_crs(GEO_CRS)
-    .explode(ignore_index=True)
-)
-# unwrap SEAK around antimeridian
-fhp_geo_df["geometry"] = unwrap_antimeridian(fhp_geo_df.geometry.values)
-fhp_geo_df = gp.GeoDataFrame(
-    fhp_geo_df.groupby("id")
-    .agg({"geometry": shapely.multipolygons, **{c: "first" for c in fhp_geo_df.columns if c not in {"geometry", "id"}}})
-    .reset_index(),
-    geometry="geometry",
-    crs=GEO_CRS,
-)
-fhp_geo_df["bbox"] = encode_bbox(fhp_geo_df.geometry.values)
-fhp_geo_df["state"] = ""  # not used
-fhp_geo_df["layer"] = "FishHabitatPartnership"
 
 ### Compile HUC levels (intentionally skipping HUC4)
-huc_geo_df = None
-for i, unit in enumerate(["HUC2", "HUC6", "HUC8", "HUC10", "HUC12"]):
+hucs = pd.read_feather(out_dir / "huc2.feather", columns=["HUC2", "name", "state"] + bounds_cols).rename(
+    columns={"HUC2": "id"}
+)
+hucs["layer"] = "HUC2"
+for i, unit in enumerate(["HUC6", "HUC8", "HUC10", "HUC12"]):
     df = (
-        gp.read_feather(out_dir / f"{unit.lower()}.feather")
+        dataset(out_dir / f"{unit.lower()}.feather", format="feather")
+        .to_table(filter=pc.field("in_region") == True, columns=[unit, "name", "state"] + bounds_cols)
+        .to_pandas()
         .rename(columns={unit: "id"})
-        .to_crs(GEO_CRS)
-        .explode(ignore_index=True)
-    )
-    # unwrap any of the Alaska units around the antimeridian
-    df["geometry"] = unwrap_antimeridian(df.geometry.values)
-
-    df = gp.GeoDataFrame(
-        df.groupby("id")
-        .agg(
-            {
-                "geometry": shapely.multipolygons,
-                **{c: "first" for c in df.columns if c not in {"geometry", "id"}},
-            }
-        )
-        .reset_index(),
-        geometry="geometry",
-        crs=GEO_CRS,
     )
 
-    df["bbox"] = encode_bbox(df.geometry.values)
     df["layer"] = unit
-
-    # only keep those that overlap the boundary
-    df = df.take(shapely.STRtree(df.geometry.values).query(bnd_geo, predicate="intersects"))
-
-    # spatially join to states
-    left, right = shapely.STRtree(state_geo_df.geometry.values).query(df.geometry.values, predicate="intersects")
-    unit_states = (
-        pd.DataFrame(
-            {
-                "id": df.id.values.take(left),
-                "state": state_geo_df.id.values.take(right),
-            }
-        )
-        .groupby("id")
-        .agg({"state": "unique"})
-    )
-    unit_states["state"] = unit_states.state.apply(sorted).apply(",".join)
-
-    df = df.join(unit_states, on="id")
-    df["state"] = df.state.fillna("")
-
-    df = df[["layer", "id", "state", "name", "bbox"]]
-
-    if huc_geo_df is None:
-        huc_geo_df = df
-    else:
-        huc_geo_df = pd.concat([huc_geo_df, df], sort=False, ignore_index=True)
+    hucs = pd.concat([hucs, df], sort=False, ignore_index=True)
 
 
 ### Combine all
+cols = ["layer", "id", "name", "state"] + bounds_cols
 out = pd.concat(
     [
-        state_geo_df[["layer", "id", "state", "name", "bbox"]],
-        county_geo_df[["layer", "id", "state", "name", "bbox"]],
-        cd_geo_df[["layer", "id", "state", "name", "bbox"]],
-        fhp_geo_df[["layer", "id", "state", "name", "bbox"]],
-        region_geo_df[["layer", "id", "state", "name", "bbox"]],
-        state_wra_geo_df[["layer", "id", "state", "name", "bbox"]],
-        huc_geo_df,
+        states[cols],
+        counties[cols],
+        towns[cols],
+        cd[cols],
+        fhp[cols],
+        regions[cols],
+        state_wra[cols],
+        hucs[cols],
     ],
     sort=False,
     ignore_index=True,

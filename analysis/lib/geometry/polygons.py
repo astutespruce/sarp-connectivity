@@ -48,7 +48,7 @@ def unwrap_antimeridian(geometries, ref_long=0):
     out_geometries = geometries.copy()
     ix = bounds[:, 0] >= ref_long
 
-    if ix.sum():
+    if ix.any():
         # subtract 360 degrees
         out_geometries[ix] = shapely.transform(geometries[ix], lambda g: g - [360, 0])
 

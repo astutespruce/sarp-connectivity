@@ -629,6 +629,8 @@ for col in [
     "COUNTYFIPS",
     "State",
     "CongressionalDistrict",
+    "Township",
+    "TOWNFIPS",
 ]:
     df[col] = df[col].fillna("")
 

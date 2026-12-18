@@ -121,7 +121,7 @@ df = unpack_domains(df)
 
 # to write as csv
 table = pa.Table.from_pandas(df.drop(columns=["geometry"]))
-write_csv(table, out_dir / f"W_road_crossings_{suffix}__{datetime.today().strftime('%m_%d_%Y')}.csv")
+write_csv(table, out_dir / f"road_crossings_{suffix}__{datetime.today().strftime('%m_%d_%Y')}.csv")
 
 print("Exporting to FGDB")
 filename = out_dir / f"road_crossings_{suffix}__{datetime.today().strftime('%m_%d_%Y')}.gdb"

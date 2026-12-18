@@ -53,8 +53,8 @@ def add_spatial_joins(df):
     huc12 = gp.read_feather(boundaries_dir / "HUC12.feather", columns=["geometry", "HUC12", "name"]).rename(
         columns={"name": "Subwatershed"}
     )
-
     df = sjoin_points_to_poly(df, huc12)
+    del huc12
 
     # Expected: not all barriers fall cleanly within the states dataset
     if df.HUC12.isnull().sum():
@@ -80,6 +80,8 @@ def add_spatial_joins(df):
     )
 
     df = df.join(huc6, on="HUC6").join(huc8, on="HUC8")
+    del huc6
+    del huc8
 
     print("Joining to counties")
     # NOTE: this joins in states too
@@ -92,8 +94,8 @@ def add_spatial_joins(df):
             "COUNTYFIPS",
         ],
     ).rename(columns={"state": "State", "name": "County"})
-
     df = sjoin_points_to_poly(df, counties)
+    del counties
 
     # Expected: not all barriers fall cleanly within the states dataset
     if df.State.isnull().sum():
@@ -105,6 +107,20 @@ def add_spatial_joins(df):
         columns={"id": "CongressionalDistrict"}
     )
     df = sjoin_points_to_poly(df, districts)
+    del districts
+
+    df["CongressionalDistrict"] = df.CongressionalDistrict.fillna("")
+
+    ### Northeast townships
+    print("Joining to Northeast townships")
+    towns = gp.read_feather(boundaries_dir / "northeast_townships.feather", columns=["geometry", "id", "name"]).rename(
+        columns={"id": "TOWNFIPS", "name": "Township"}
+    )
+    df = sjoin_points_to_poly(df, towns)
+    del towns
+
+    df["TOWNFIPS"] = df.TOWNFIPS.fillna("")
+    df["Township"] = df.Township.fillna("")
 
     ### State water resource areas
     print("Joining to state water resource areas")
@@ -112,12 +128,16 @@ def add_spatial_joins(df):
         columns={"id": "StateWRA"}
     )
     df = sjoin_points_to_poly(df, wra)
+    del wra
+
     df["StateWRA"] = df.StateWRA.fillna("")
 
     ### Protected lands
     print("Joining to protected areas")
     protected = gp.read_feather(boundaries_dir / "protected_areas.feather")
     df = sjoin_points_to_poly(df, protected)
+    del protected
+
     df.OwnerType = df.OwnerType.fillna(0).astype("uint8")
     df.ProtectedLand = df.ProtectedLand.fillna(0).astype("bool")
 
@@ -126,11 +146,15 @@ def add_spatial_joins(df):
     tracts = gp.read_feather(boundaries_dir / "environmental_justice_tracts.feather")
     tracts["EJTract"] = True
     df = sjoin_points_to_poly(df, tracts)
+    del tracts
+
     df["EJTract"] = df.EJTract.fillna(0).astype("bool")
 
     tribal_lands = gp.read_feather(boundaries_dir / "tribal_lands.feather")
     tribal_lands["EJTribal"] = True
     df = sjoin_points_to_poly(df, tribal_lands)
+    del tribal_lands
+
     df["EJTribal"] = df.EJTribal.fillna(0).astype("bool")
 
     # combine into single column for filtering
@@ -153,6 +177,8 @@ def add_spatial_joins(df):
         .rename("NativeTerritories")
     )
     df = df.join(territories)
+    del territories
+
     df["NativeTerritories"] = df.NativeTerritories.fillna("")
 
     ### Fish Habitat Partnership boundaries
@@ -168,6 +194,8 @@ def add_spatial_joins(df):
         .rename("FishHabitatPartnership")
     )
     df = df.join(fhp)
+    del fhp
+
     df["FishHabitatPartnership"] = df.FishHabitatPartnership.fillna("")
 
     ### TNC Resilience
@@ -175,6 +203,8 @@ def add_spatial_joins(df):
         data_dir / "tnc_resilience/derived/tnc_resilient_watersheds.feather", columns=["geometry", "resilience"]
     ).rename(columns={"resilience": "Resilience"})
     df = sjoin_points_to_poly(df, tnc_res)
+    del tnc_res
+
     df["Resilience"] = df.Resilience.fillna(0).astype("uint8")
 
     ### Brook trout portfolio
@@ -182,6 +212,8 @@ def add_spatial_joins(df):
         boundaries_dir / "brook_trout_portfolio.feather", columns=["geometry", "category"]
     ).rename(columns={"category": "BrookTroutPortfolio"})
     df = sjoin_points_to_poly(df, brook_trout_portfolio)
+    del brook_trout_portfolio
+
     df["BrookTroutPortfolio"] = df.BrookTroutPortfolio.fillna(0).astype("uint8")
 
     ### Wild & Scenic rivers
@@ -190,12 +222,15 @@ def add_spatial_joins(df):
     left, right = STRtree(df.geometry.values).query(wsr.geometry.values, predicate="intersects")
     wsr = pd.DataFrame({"WildScenicRiver": wsr.wsr.values.take(left)}, index=df.index.values.take(right))
     df = df.join(wsr)
+    del wsr
+
     df["WildScenicRiver"] = df.WildScenicRiver.fillna(0).astype("uint8")
 
     ### Wilderness
     wilderness = gp.read_feather(boundaries_dir / "wilderness.feather")
-    left, right = STRtree(df.geometry.values).query(wilderness.geometry.values, predicate="intersects")
+    right = STRtree(df.geometry.values).query(wilderness.geometry.values, predicate="intersects")[1]
     df["Wilderness"] = df.index.isin(np.unique(df.index.values.take(right)))
+    del wilderness
 
     ### Join in species stats
     spp_df = (
@@ -224,6 +259,8 @@ def add_spatial_joins(df):
         .set_index("HUC12")
     )
     df = df.join(spp_df, on="HUC12")
+    del spp_df
+
     for col in [
         "TESpp",
         "StateSGCNSpp",

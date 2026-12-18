@@ -17,7 +17,8 @@ export const fetchUnitDetails = async (layer: string, id: string | number) => {
 
 		const rawData = await response.json()
 
-		const { removedDamsByYear, removedSmallBarriersByYear, bbox, ...data } = camelcaseKeys(rawData)
+		const { removedDamsByYear, removedSmallBarriersByYear, xmin, ymin, xmax, ymax, ...data } =
+			camelcaseKeys(rawData)
 
 		const removedBarriersByYear = extractYearRemovedStats(
 			removedDamsByYear,
@@ -26,7 +27,7 @@ export const fetchUnitDetails = async (layer: string, id: string | number) => {
 
 		return {
 			...data,
-			bbox: bbox ? bbox.split(',').map(parseFloat) : null,
+			bbox: [xmin, ymin, xmax, ymax],
 			removedBarriersByYear
 		}
 	} catch (err) {

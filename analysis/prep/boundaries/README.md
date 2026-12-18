@@ -12,6 +12,8 @@ on 9/24/2026 from: http://prd-tnm.s3-website-us-west-2.amazonaws.com/?prefix=Sta
 
 2025 versions of the states, counties and equivalents, and Congressional districts (119th congress) were downloaded on 9/24/2026 from CENSUS Tiger website. Congressional districts were downloaded using `analysis/prep/boundaries/download_congressional_districts.py` because they have to be downloaded individually.
 
+Township boundaries were downloaded on 12/17/2026 from the CENSUS Tiger website. These were downloaded using `analysis/prep/boundaries/download_county_subdivisions.py` because they have to be downloaded individually by state. There are limited to states in the Northeast region.
+
 Fish Habitat Partnership data were provided by Kat Hoenke via email on 8/26/2026
 (downloaded using ArcGIS from https://psmfc.maps.arcgis.com/home/item.html?id=55a44f6b38c049618820a7f55c9a1b5b).
 

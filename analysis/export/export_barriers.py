@@ -125,6 +125,10 @@ if state_rank or custom_rank or state_wra_rank:
 
 # this drops id column
 cols = [c for c in EXPORT_FIELDS[barrier_type] + ["upNetID", "downNetID"] if c in table.column_names]
+if state_rank:
+    cols.extend(STATE_TIER_FIELDS)
+if custom_rank:
+    cols.extend(CUSTOM_TIER_FIELDS)
 if state_wra_rank:
     cols.extend(STATE_WRA_TIER_FIELDS)
 

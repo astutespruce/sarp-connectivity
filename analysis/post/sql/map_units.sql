@@ -7,7 +7,7 @@ UPDATE
 SET
     priority = CASE WHEN layer = 'State' THEN
         1
-    WHEN layer = 'County' THEN
+    WHEN layer in ('County','Township') THEN
         2
     WHEN layer = 'HUC2' THEN
         3
@@ -25,7 +25,7 @@ SET
         9
     END
 WHERE
-    layer IN ('State', 'County', 'HUC2', 'HUC6', 'HUC8', 'HUC10', 'HUC12', 'StateWRA', 'CongressionalDistrict');
+    layer IN ('State', 'County', 'HUC2', 'HUC6', 'HUC8', 'HUC10', 'HUC12', 'StateWRA', 'CongressionalDistrict', 'Township');
 
 ALTER TABLE map_units
     ADD COLUMN search_key varchar;
@@ -52,7 +52,7 @@ WITH states AS (
     SET
         search_key = CASE WHEN layer IN ('State', 'HUC2') THEN
             lcase(map_units.name)
-        WHEN layer IN ('County', 'CongressionalDistrict') THEN
+        WHEN layer IN ('County', 'CongressionalDistrict', 'Township') THEN
             lcase(concat_ws(' ', map_units.name, states.name))
         WHEN layer IN ('HUC6', 'HUC8', 'HUC10', 'HUC12')
             AND map_units.id = map_units.name THEN
@@ -66,7 +66,7 @@ WITH states AS (
     FROM
         states
     WHERE
-        layer IN ('State', 'County', 'HUC2', 'HUC6', 'HUC8', 'HUC10', 'HUC12', 'StateWRA', 'CongressionalDistrict')
+        layer IN ('State', 'County', 'HUC2', 'HUC6', 'HUC8', 'HUC10', 'HUC12', 'StateWRA', 'CongressionalDistrict', 'Township')
         AND map_units.state = states.id;
 
 ALTER TABLE map_units

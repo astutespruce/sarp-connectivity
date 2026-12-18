@@ -93,7 +93,7 @@
 	<div class="flex text-muted-foreground text-sm mt-1">
 		<div class="flex-auto">
 			<div>
-				{!isEmptyString(state) ? `${county} County, ${STATES[state as keyof typeof STATES]}` : ''}
+				{!isEmptyString(state) ? `${county}, ${STATES[state as keyof typeof STATES]}` : ''}
 			</div>
 		</div>
 		<div class="flex-none text-right">

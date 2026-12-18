@@ -367,6 +367,21 @@ wheels = [
 ]
 
 [[package]]
+name = "manby"
+version = "0.2.20"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/91/55/d90685053367c67c54bf75835baa6272e6c3e29369f4694017fa82c5ddf0/manby-0.2.20-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:5c00705724316d1fc5c575f3ebcf5bf3aa5b11c5721d125b1ad8021feb85f2bd", size = 10767000, upload-time = "2026-12-13T14:47:04.49Z" },
+    { url = "https://files.pythonhosted.org/packages/45/2a/790b709026a94d06d8a8f7e4daecfeedcd929ff6ed144779852255fc5223/manby-0.2.20-py3-none-macosx_11_0_arm64.whl", hash = "sha256:100dbb9d48b2d32d77f54e01f3a7b14f709240299b3e2d927eab48bcfa507ff5", size = 9482931, upload-time = "2026-12-13T14:47:06.858Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/9e/f2498e308e7d3b2eb156709b06180c57e5b1d2a4a6ce97d1936a39ce4fc8/manby-0.2.20-py3-none-manylinux_2_28_aarch64.whl", hash = "sha256:6ab5a09cd64fd34ff331b853be6b842d813c7073e602cab27d2534a3fa58f0a3", size = 10334543, upload-time = "2026-12-13T14:47:09.244Z" },
+    { url = "https://files.pythonhosted.org/packages/20/4e/6e3d39c8dc11acca8584b752b26c556925ecbefa46e537f04dc5159a31c9/manby-0.2.20-py3-none-manylinux_2_28_x86_64.whl", hash = "sha256:d25045f5b448142d4979fb5f433a88a9fe99f4a414c4ac1683df90af5c71fba9", size = 11165965, upload-time = "2026-12-13T14:47:11.498Z" },
+    { url = "https://files.pythonhosted.org/packages/d0/88/931d35ae6b5b25b44400c7d83996b2804a419f6113f54a49c45aace92116/manby-0.2.20-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:f09ad3d5cb89a96482163993a73120c847fc8b0bedbef72505c9b918362b6970", size = 10475201, upload-time = "2026-12-13T14:47:13.764Z" },
+    { url = "https://files.pythonhosted.org/packages/51/ce/5ccbc56707bf80ce067126d5009b1de34ab1333afaa3f7307f2d5c681720/manby-0.2.20-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:009fa019e58a2017d2b0b372316e3eefe8ffb875cade48b13b58208ba6a995ec", size = 11246054, upload-time = "2026-12-13T14:47:16.052Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/5c/67d550cfb4d0520302e9350a7c0b0ac77d3b587f56989fbb4f2afbbd02a8/manby-0.2.20-py3-none-win_amd64.whl", hash = "sha256:c79172d3378e354baac6c33134b447947af8850935b3ca68e712be59607d4908", size = 10655093, upload-time = "2026-12-13T14:47:18.486Z" },
+    { url = "https://files.pythonhosted.org/packages/ce/aa/b8edb176d712671194ef64ec3309126c341bd7dcc5a7d6e428d94c0b6806/manby-0.2.20-py3-none-win_arm64.whl", hash = "sha256:709ea3ddd5b363a146dc3043a5b53ded7191c69ad2e8d6571c1d29fa182e3ed9", size = 10030707, upload-time = "2026-12-13T14:47:20.654Z" },
+]
+
+[[package]]
 name = "numba"
 version = "0.68.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1068,6 +1083,7 @@ dependencies = [
 dev = [
     { name = "geopandas" },
     { name = "httpx", extra = ["http2"] },
+    { name = "manby" },
     { name = "numba" },
     { name = "openpyxl" },
     { name = "pandas" },
@@ -1090,6 +1106,7 @@ requires-dist = [
     { name = "geopandas", marker = "extra == 'dev'" },
     { name = "gunicorn" },
     { name = "httpx", extras = ["http2"], marker = "extra == 'dev'" },
+    { name = "manby", marker = "extra == 'dev'", specifier = ">=0.2.20" },
     { name = "numba", marker = "extra == 'dev'", specifier = ">=0.60" },
     { name = "numpy" },
     { name = "openpyxl", marker = "extra == 'dev'" },

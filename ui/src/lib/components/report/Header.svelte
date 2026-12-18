@@ -99,7 +99,7 @@
 
 	<div class="flex flex-wrap justify-between gap-2 sm:gap-8 mt-4 text-muted-foreground">
 		<div class="flex-auto">
-			{county} County, {STATES[state as keyof typeof STATES]}
+			{county}, {STATES[state as keyof typeof STATES]}
 		</div>
 		<div class="flex-none">
 			Located at {formatNumber(lat, 5)}

@@ -89,7 +89,10 @@
 	const handleSelect = (item: SearchResult) => {
 		onSelect({
 			...item,
-			bbox: item.bbox ? item.bbox.split(',').map(parseFloat) : null
+			bbox:
+				item.xmin !== undefined && item.xmin !== null
+					? [item.xmin, item.ymin, item.xmax, item.ymax]
+					: null
 		})
 		query = ''
 	}

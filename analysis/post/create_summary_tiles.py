@@ -24,9 +24,9 @@ Outputs:
 
 """
 
-import subprocess
 from pathlib import Path
 
+import manby
 import pandas as pd
 import pyarrow as pa
 from pyarrow.csv import write_csv
@@ -41,6 +41,7 @@ SUMMARY_UNITS = [
     "State",
     "COUNTYFIPS",
     "CongressionalDistrict",
+    "TOWNFIPS",
     "HUC2",
     "HUC6",
     "HUC8",
@@ -69,8 +70,6 @@ INT_COLS = [
     "waterfalls",
 ]
 
-
-tile_join = "tile-join"
 
 data_dir = Path("data")
 src_tile_dir = data_dir / "tiles"
@@ -121,21 +120,17 @@ write_csv(pa.Table.from_pandas(stats), csv_filename)
 print("Joining to tiles...")
 
 # join stats to tiles
-ret = subprocess.run(
-    [
-        tile_join,
-        "-f",
-        "-pg",
-        "--no-tile-size-limit",
-        "-o",
-        f"{out_tile_dir}/map_units_summary.pmtiles",
-        "-c",
-        f"{tmp_dir}/map_units_summary.csv",
-        f"{data_dir}/tiles/map_units.pmtiles",
-    ],
-    check=True,
+ret = manby.run(
+    "join",
+    "-f",
+    "-pg",
+    "--no-tile-size-limit",
+    "-o",
+    f"{out_tile_dir}/map_units_summary.pmtiles",
+    "-c",
+    f"{tmp_dir}/map_units_summary.csv",
+    f"{data_dir}/tiles/map_units.pmtiles",
 )
-ret.check_returncode()
 
 csv_filename.unlink()
 

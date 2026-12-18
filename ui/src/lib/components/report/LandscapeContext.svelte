@@ -15,7 +15,8 @@
 		ejtribal,
 		fishhabitatpartnership,
 		nativeterritories,
-		resilience
+		resilience,
+		township = null
 	} = $props()
 </script>
 
@@ -82,6 +83,10 @@
 					<a href="https://native-land.ca/"> Native Land Digital </a>.
 				</div>
 			</div>
+		{/if}
+
+		{#if township}
+			<div>Township: {township}</div>
 		{/if}
 
 		{#if congressionaldistrict}

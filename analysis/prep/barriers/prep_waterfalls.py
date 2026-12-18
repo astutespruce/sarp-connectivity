@@ -278,6 +278,8 @@ for column in [
     "COUNTYFIPS",
     "State",
     "CongressionalDistrict",
+    "Township",
+    "TOWNFIPS",
 ]:
     df[column] = df[column].fillna("").astype("str")
 

@@ -192,13 +192,13 @@
 	})}
 >
 	<div class={cn({ 'font-bold text-wrap leading-tight': !disabled })}>
-		{#if stateId && layer === 'CongressionalDistrict'}
+		{#if stateId && (layer === 'CongressionalDistrict' || layer === 'Township')}
 			{STATES[stateId as keyof typeof STATES]}
 		{/if}
 
 		{name}
 
-		{#if stateId && layer !== 'CongressionalDistrict'}
+		{#if stateId && !(layer === 'CongressionalDistrict' || layer === 'Township')}
 			<span class="text-sm">
 				({stateId
 					.split(',')

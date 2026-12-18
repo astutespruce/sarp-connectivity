@@ -30,14 +30,6 @@ warnings.filterwarnings("ignore", message=".*more than 100 parts.*")
 WSR_BUFFER_SIZE = 250  # meters, abitrary
 
 
-def encode_bbox(geometries):
-    return np.apply_along_axis(
-        lambda bbox: ",".join([str(v) for v in bbox]),
-        arr=shapely.bounds(geometries).round(3).tolist(),
-        axis=1,
-    )
-
-
 data_dir = Path("data")
 out_dir = data_dir / "boundaries"
 src_dir = out_dir / "source"

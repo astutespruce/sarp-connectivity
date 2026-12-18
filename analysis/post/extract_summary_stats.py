@@ -13,6 +13,7 @@ SUMMARY_UNITS = [
     "State",
     "COUNTYFIPS",
     "CongressionalDistrict",
+    "TOWNFIPS",
     "HUC2",
     "HUC6",
     "HUC8",
@@ -190,15 +191,12 @@ waterfalls = waterfalls.loc[waterfalls.primary_network].copy()
 ################################################################################
 # NOTE: this is limited to the states fully within the analysis region and excludes
 # HUC4s that cross their borders
-
 bounds = (
-    gp.read_feather(data_dir / "boundaries/region_boundary.feather")
+    pd.read_feather(data_dir / "boundaries/region_boundary.feather", columns=["id", "xmin", "ymin", "xmax", "ymax"])
     .set_index("id")
-    .bounds.round(2)
-    .apply(list, axis=1)
-    .rename("bbox")
-    .to_dict()
+    .round(2)
 )
+total_bounds = bounds.loc[bounds.index == "total"].iloc[0].tolist()
 
 
 analysis_states = STATES.keys()
@@ -208,7 +206,7 @@ analysis_crossings = crossings.loc[crossings.State.isin(analysis_states)]
 analysis_waterfalls = waterfalls.loc[waterfalls.State.isin(analysis_states)]
 
 summary_stats = {
-    "bounds": bounds["total"],
+    "bounds": total_bounds,
     # dam stats
     "dams": len(analysis_dams),
     "ranked_dams": int(analysis_dams.Ranked.sum()),
@@ -301,6 +299,7 @@ for df in [dams, small_barriers, largefish_barriers, smallfish_barriers, waterfa
     df["FishHabitatPartnership"] = df.FishHabitatPartnership.str.split(",")
     df["Region"] = df.State.map(state_regions)
 
+
 stats = None
 for unit in SUMMARY_UNITS + ["Region"]:
     print(f"processing {unit}")
@@ -318,6 +317,8 @@ for unit in SUMMARY_UNITS + ["Region"]:
         units = pd.read_feather(bnd_dir / "counties.feather", columns=["id"]).set_index("id")
     elif unit == "CongressionalDistrict":
         units = pd.read_feather(bnd_dir / "congressional_districts.feather", columns=["id"]).set_index("id")
+    elif unit == "TOWNFIPS":
+        units = pd.read_feather(bnd_dir / "northeast_townships.feather", columns=["id"]).set_index("id")
     elif unit == "StateWRA":
         units = pd.read_feather(bnd_dir / "state_water_resource_areas.feather", columns=["id"]).set_index("id")
     elif unit == "FishHabitatPartnership":
@@ -453,6 +454,8 @@ for unit in SUMMARY_UNITS + ["Region"]:
 
     if unit == "COUNTYFIPS":
         unit = "County"
+    elif unit == "TOWNFIPS":
+        unit = "Township"
 
     merged.index.name = "id"
     merged["layer"] = unit
@@ -464,7 +467,7 @@ for unit in SUMMARY_UNITS + ["Region"]:
         stats = pd.concat([stats, merged], ignore_index=True)
 
 ### output unit stats with bounds for API
-units = pd.read_feather(bnd_dir / "map_units.feather").set_index(["layer", "id"])
+units = pd.read_feather(bnd_dir / "map_units.feather").set_index(["layer", "id", "xmin", "ymin", "xmax", "ymax"])
 out = units.join(stats.set_index(["layer", "id"])).reset_index()
 
 out["layer"] = out.layer.astype("category")

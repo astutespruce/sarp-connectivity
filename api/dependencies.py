@@ -40,9 +40,10 @@ class MapUnitQueryParams(BaseModel):
     HUC10: CommaDelimitedList | None = None
     HUC12: CommaDelimitedList | None = None
     State: CommaDelimitedList | None = None
-    # alas County query param to COUNTYFIPS data field
+    # alias County query param to COUNTYFIPS data field
     COUNTYFIPS: CommaDelimitedList | None = Field(default=None, alias="County")
     CongressionalDistrict: CommaDelimitedList | None = None
+    TOWNFIPS: CommaDelimitedList | None = Field(default=None, alias="Township")
     StateWRA: CommaDelimitedList | None = None
     # FishHabitatPartnership specifically excluded here; is handled as a filter below
 

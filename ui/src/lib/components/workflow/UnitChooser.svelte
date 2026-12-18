@@ -32,6 +32,8 @@
 				return 'counties'
 			case 'CongressionalDistrict':
 				return 'congressional districts'
+			case 'Township':
+				return 'townships'
 			case 'HUC6':
 				return 'basins'
 			case 'HUC8':

@@ -53,6 +53,7 @@ class Layers(str, Enum):
     State = "State"
     County = "County"
     CongressionalDistrict = "CongressionalDistrict"
+    Township = "Township"
     FishHabitatPartnership = "FishHabitatPartnership"
     Region = "Region"
     StateWRA = "StateWRA"
@@ -116,7 +117,18 @@ BOOLEAN_FILTER_FIELDS = ["Removed"]
 
 
 # Summary unit fields
-UNIT_FIELDS = ["HUC2", "HUC6", "HUC8", "HUC10", "HUC12", "State", "County", "CongressionalDistrict", "StateWRA"]
+UNIT_FIELDS = [
+    "HUC2",
+    "HUC6",
+    "HUC8",
+    "HUC10",
+    "HUC12",
+    "State",
+    "County",  # COUNTYFIPS used as ID
+    "CongressionalDistrict",
+    "Township",  # TOWNFIPS used as ID
+    "StateWRA",
+]
 
 
 # metric fields that are only valid for barriers with networks
@@ -585,6 +597,7 @@ DAM_API_FIELDS = unique(
         "upNetID",
         "downNetID",
         "COUNTYFIPS",
+        "TOWNFIPS",
         "Unranked",
         "in_network_type",
         # NOTE: cost columns are excluded from download
@@ -642,7 +655,7 @@ SB_API_FIELDS = unique(
     + ["PlannedProject", "SE_AOP"]
     + HUC8_TIER_FIELDS
     + SB_FILTER_FIELDS
-    + ["upNetID", "downNetID", "COUNTYFIPS", "Unranked", "in_network_type", "attachments"]
+    + ["upNetID", "downNetID", "COUNTYFIPS", "TOWNFIPS", "Unranked", "in_network_type", "attachments"]
 )
 
 # Public API does not include tier fields
@@ -741,7 +754,14 @@ ROAD_CROSSING_CORE_FIELDS = (
 ROAD_CROSSING_CORE_FIELDS = unique(ROAD_CROSSING_CORE_FIELDS)
 
 # include COUNTYFIPS, for download of road crossings by county
-ROAD_CROSSING_API_FIELDS = unique(ROAD_CROSSING_CORE_FIELDS + ["COUNTYFIPS"] + ROAD_CROSSING_FILTER_FIELDS)
+ROAD_CROSSING_API_FIELDS = unique(
+    ROAD_CROSSING_CORE_FIELDS
+    + [
+        "COUNTYFIPS",
+        "TOWNFIPS",
+    ]
+    + ROAD_CROSSING_FILTER_FIELDS
+)
 
 ROAD_CROSSING_EXPORT_FIELDS = [f for f in ROAD_CROSSING_CORE_FIELDS if f not in {"SalmonidESU"}]
 
@@ -804,8 +824,11 @@ SUMMARY_UNIT_FIELDS = [
     "layer",
     "id",
     "name",
-    "bbox",
     "state",
+    "xmin",
+    "ymin",
+    "xmax",
+    "ymax",
     "dams",
     "ranked_dams",
     "recon_dams",
@@ -1714,6 +1737,7 @@ FIELD_DEFINITIONS = {
     "County": "County where {type} occurs.",
     "State": "State where {type} occurs.",
     "CongressionalDistrict": "Congressional District where {type} occurs (119th Congressional Districts).",
+    "Township": "Township or equivalent where {type} occurs (Northeast states only).",
     "StateWRA": "State water resource area ID, prefixed by 2-letter state code.  In Washington State, these are Water Resource Inventory Areas.",
     "HasNetwork": "indicates if this {type} was snapped to the aquatic network for analysis.  1 = on network, 0 = off network.  Note: network metrics and scores are not available for {type}s that are off network.",
     "Excluded": "this {type} was excluded from the connectivity analysis based on field reconnaissance or manual review of aerial imagery.",

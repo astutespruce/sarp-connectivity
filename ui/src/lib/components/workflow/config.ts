@@ -44,6 +44,10 @@ export const unitLayerConfig = {
 		minzoom: 1,
 		maxzoom: 24
 	},
+	Township: {
+		minzoom: 1,
+		maxzoom: 24
+	},
 	StateWRA: {
 		minzoom: 1,
 		maxzoom: 24
